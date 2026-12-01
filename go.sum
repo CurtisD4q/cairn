@@ -1,5 +1,5 @@
-github.com/CurtisD4q/pmin-base v0.0.0-20261123203826-23ade10c5ef5 h1:u7bAERgTfPmX2vGXuq84FiGtRpdR2T68IoPzYJ9UpVE=
-github.com/CurtisD4q/pmin-base v0.0.0-20261123203826-23ade10c5ef5/go.mod h1:HN1tNRcYB9Xb0Zgji5fy0moaCgHZi8mDrlatMRr1J00=
+github.com/CurtisD4q/pmin-base v0.0.0-20261129101331-5987bc9072fa h1:1QTQd56puwmuyceLDDwRM2rdO3UEpb8sRRdgzBQ+5fo=
+github.com/CurtisD4q/pmin-base v0.0.0-20261129101331-5987bc9072fa/go.mod h1:HN1tNRcYB9Xb0Zgji5fy0moaCgHZi8mDrlatMRr1J00=
 github.com/CurtisD4q/pmin-bridge v0.0.0-20261123132806-1f7d03b78c72 h1:0N2C+s1Wl2fWxZQUhFOeyCyUFMeP4bAfnlwuU6aL1R4=
 github.com/CurtisD4q/pmin-bridge v0.0.0-20261123132806-1f7d03b78c72/go.mod h1:ZjiIPAs90JbR2ceQz0fqd9sgot5ORMvVKwWEesh7n7M=
 github.com/CurtisD4q/pmin-conduit v0.0.0-20261122210122-5097b53db771 h1:P4sse8GFdVYqVyv9EgoZzSZWe+LEfAovrzhXaPdHqpQ=
@@ -8,8 +8,8 @@ github.com/CurtisD4q/pmin-contracts v0.0.0-20261123132359-dddca78a62af h1:UnSkky
 github.com/CurtisD4q/pmin-contracts v0.0.0-20261123132359-dddca78a62af/go.mod h1:V51I9TvLKOmEvbI8eG6lxnqBSquWMPPUvjinqnHyB90=
 github.com/CurtisD4q/pmin-jobhealth v0.0.0-20261122204344-b571a5bfd18b h1:HqyqmYz0fhep4Zcl4+PlJ4tLpEl2jchxC1m0f2b3cJw=
 github.com/CurtisD4q/pmin-jobhealth v0.0.0-20261122204344-b571a5bfd18b/go.mod h1:ey9H7uxt91jpFomnRH79Rk5kN/3vUUcvqXvvkZymH6I=
-github.com/CurtisD4q/pmin-kit v0.0.0-20261127064004-f3fa3bbf2e67 h1:wK4uy/ytLqNYti9es7bNVcPqMvcQVZXWk5wO0PpSdSo=
-github.com/CurtisD4q/pmin-kit v0.0.0-20261127064004-f3fa3bbf2e67/go.mod h1:6BPRoanXAo3DBEFY/wONYpItXF5I7s8v0+pqPB1ViN0=
+github.com/CurtisD4q/pmin-kit v0.0.0-20261201031154-a0adb066b2fd h1:tfVwFfHm8MdAAFv7cQzakmc/BfQIq5j4FQU4H/QSmYY=
+github.com/CurtisD4q/pmin-kit v0.0.0-20261201031154-a0adb066b2fd/go.mod h1:cdvVeU7u+u0KccJ6Wqj3MeOuoGaMLCzsmg9EBezkiSI=
 github.com/CurtisD4q/pmin-lookout v0.0.0-20261122205409-aad5a9c67fb3 h1:7xHmAuuF9msokYxUdLzsiwO13iXt9fdPdE5O2G/20Zk=
 github.com/CurtisD4q/pmin-lookout v0.0.0-20261122205409-aad5a9c67fb3/go.mod h1:X7hdjGzFxtqE9FgRoeHTcWzxBFh2dkbQAFqNRllIFfM=
 github.com/CurtisD4q/pmin-netfilter v0.0.0-20261123013512-d327dabcc23e h1:PQmwikgtxlC1I1RlRkddwvC+4/WPur1e7PZnComCi3g=
