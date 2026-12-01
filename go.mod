@@ -6,7 +6,7 @@ require (
 	github.com/CurtisD4q/pmin-base v0.0.0-20261201021207-9730aa1ac6fc
 	github.com/CurtisD4q/pmin-bridge v0.0.0-20261123132806-1f7d03b78c72
 	github.com/CurtisD4q/pmin-conduit v0.0.0-20261122210122-5097b53db771
-	github.com/CurtisD4q/pmin-kit v0.0.0-20261201031154-a0adb066b2fd
+	github.com/CurtisD4q/pmin-kit v0.0.0-20261201142316-c4ddd6dc48e7
 	github.com/CurtisD4q/pmin-lookout v0.0.0-20261122205409-aad5a9c67fb3
 	github.com/CurtisD4q/pmin-netfilter v0.0.0-20261123013512-d327dabcc23e
 	github.com/CurtisD4q/pmin-serial v0.0.0-20261123013707-b9dd6103a310
@@ -17,5 +17,5 @@ require (
 
 require (
 	github.com/CurtisD4q/pmin-contracts v0.0.0-20261201004450-76fffa29725f // indirect
-	github.com/CurtisD4q/pmin-sys v0.0.0-20261201004629-dba8d22d4f41 // indirect
+	github.com/CurtisD4q/pmin-sys v0.0.0-20261201035511-c7aed480f3a0 // indirect
 )
