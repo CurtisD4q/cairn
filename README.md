@@ -2,7 +2,7 @@
 
 A terminal workbench for security work. Keep a **case**, say what you are **allowed to test**, run the everyday tools from one place, and **send what one finds to the next**, so you stop retyping targets and hopping between windows.
 
-**Install:** `curl -fsSL https://raw.githubusercontent.com/CurtisD4q/cairn/main/install.sh | sh` (Linux and macOS; [more ways below](#install)).
+**Install:** `curl -fsSL https://raw.githubusercontent.com/CurtisD4q/cairn/main/install.sh | sh` (Linux; there are macOS builds too, which are not tested; [more ways below](#install)).
 
 Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are pmin-kit, with its own look and layout. It runs in a modern terminal and inside Emacs.
 
@@ -75,7 +75,7 @@ The tools, checks and log hunts are written for Linux. There are macOS builds, b
 - **Open a program…** takes any program's name. It is checked in the background first: programs that draw their own screen (vim, less), parts of the shell (cd) and programs with windows are not opened, and you are told why. Programs opened this way are kept in the list (in `programs/` beside the cases).
 - The list also shows the programs mint-wr keeps (its *Your programs*) and the standalone copies it makes (`mint-wr --make nmap` puts `nmap-mint` in `~/.local/bin`), in drop-down groups by what they do. Choose one, then the screen it starts at.
 - **Scope.** For a program that reaches other machines (nmap, curl, ssh, rsync, dig… and anything in the *Act on targets* group), cairn looks through each command for addresses, networks, names and web addresses. If one it recognises is outside the case's scope, the command is refused and does not start. With no scope set, commands naming a recognised target are refused. A command in which cairn recognises no target is **allowed** (see [Known limits](#known-limits)).
-- **Audit log.** Commands run from inside these screens, and refusals, go in the case's audit log.
+- **Audit log.** Commands run from inside these screens, and refusals, go in the case's audit log. A change is written twice: once before it runs ("starting") and once with how it ended. If the log cannot be written, the change is refused.
 - Settings typed into a program stay while cairn runs, so it opens as you left it; secrets typed into one are wiped when cairn closes.
 
 cairn looks for Mint programs in `~/.local/bin/mint-interfaces`, `~/.local/bin`, `/usr/local/bin` and, when `MINT_INTERFACES_DIR` is set, that checkout's `apps` folder; set `MINT_APP_DIRS` to a `:`-separated list of folders to look there instead. Only executable files whose names end in `-mint` are asked what they are. An app built with `mint-g --build` carries no description cairn can read, so it opens on its own. cairn does not check its targets or see what it runs; it logs only that the app was opened, as *handed over (not checked)*.
