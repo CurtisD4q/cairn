@@ -47,7 +47,8 @@ type packs struct {
 }
 
 // caseRecorder writes the packs' actions into the open case's audit log,
-// so one log holds everything done in the case.
+// so one log holds everything done in the case. A change is written twice:
+// before it runs, and with how it ended.
 type caseRecorder struct{ a *App }
 
 func (r caseRecorder) Record(e action.Entry) error {
@@ -57,11 +58,14 @@ func (r caseRecorder) Record(e action.Entry) error {
 		s.Scope = "reads only"
 	case !e.Agreed:
 		s.Scope = "not agreed"
+	case e.Started:
+		// Written before a change runs; the next line says how it ended.
+		s.Scope = "starting (" + e.Risk + ")"
 	default:
 		s.Scope = "agreed (" + e.Risk + ")"
 	}
-	r.a.record(s)
-	return nil
+	// A change the log cannot take is refused, so the error goes back.
+	return r.a.record(s)
 }
 
 // plug gives the packs the engines that do their heavy work. The packs use

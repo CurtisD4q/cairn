@@ -195,14 +195,19 @@ func (a *App) snapshot() (name string, active string, targets, rules []string, n
 	return a.cs.Name, a.cs.Active, append([]string(nil), a.cs.Targets...), append([]string(nil), a.cs.Scope...), a.cs.Notes
 }
 
-func (a *App) record(e store.Entry) {
+func (a *App) record(e store.Entry) error {
 	a.mu.Lock()
 	name := a.cs.Name
-	a.ents = append(a.ents, e)
 	a.mu.Unlock()
+	// The file first: the list on screen shows only what is on disk.
 	if err := a.st.Append(name, e); err != nil {
 		mint.ToastError("Could not write the audit log: " + err.Error())
+		return err
 	}
+	a.mu.Lock()
+	a.ents = append(a.ents, e)
+	a.mu.Unlock()
+	return nil
 }
 
 func (a *App) entries() []store.Entry {

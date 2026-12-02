@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"github.com/CurtisD4q/cairn/internal/security"
 	"github.com/CurtisD4q/pmin-tools/action"
 	"os"
@@ -486,3 +488,47 @@ func TestSiblingsRecordIntoTheCase(t *testing.T) {
 		t.Fatalf("%+v", es)
 	}
 }
+
+// A pack's change is written to the case's log before it runs and again
+// with how it ended; and when the log cannot be written the recorder says
+// so, which makes the action layer refuse the change.
+func TestPackChangesAreRecordedFirstOrRefused(t *testing.T) {
+	a, st := newApp(t)
+	rec := caseRecorder{a}
+	now := time.Now()
+	if err := rec.Record(action.Entry{Time: now, Name: "Allow ssh", Risk: "change", Commands: []string{"ufw allow 22"}, Agreed: true, Started: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := rec.Record(action.Entry{Time: now, Name: "Allow ssh", Risk: "change", Commands: []string{"ufw allow 22"}, Agreed: true, Ran: 1}); err != nil {
+		t.Fatal(err)
+	}
+	name, _, _, _, _ := a.snapshot()
+	ents, _ := st.Entries(name)
+	if n := len(ents); n < 2 || ents[n-2].Scope != "starting (change)" || ents[n-1].Scope != "agreed (change)" {
+		t.Fatalf("%+v", ents)
+	}
+
+	// The case's log becomes a folder, so nothing can be appended to it.
+	log := st.Path(name) + ".log.jsonl"
+	if err := os.Remove(log); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(log, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	before := len(a.entries())
+	ran := false
+	exec := execFunc(func(context.Context, action.Pipeline) action.Result { ran = true; return action.Result{} })
+	out := action.Doer{Exec: exec, Record: rec, Ask: action.AskFunc(func(action.Plan, *action.Result) bool { return true })}.
+		Do(context.Background(), action.Action{Name: "Allow ssh", Risk: action.Change, Steps: []action.Pipeline{action.One("ufw", "allow", "22")}})
+	if ran || !errors.Is(out.Err, action.ErrNotRecorded) {
+		t.Fatalf("a change ran with no record: ran=%v err=%v", ran, out.Err)
+	}
+	if len(a.entries()) != before {
+		t.Fatal("the screen lists an entry that is not on disk")
+	}
+}
+
+type execFunc func(context.Context, action.Pipeline) action.Result
+
+func (f execFunc) Run(ctx context.Context, p action.Pipeline) action.Result { return f(ctx, p) }
