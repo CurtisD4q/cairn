@@ -92,7 +92,9 @@ The command installs the latest release, which can be older than `main` and this
 
 That is the whole job: no Go, no source checkout and no access to any other repository is needed. `cairn` goes into `~/.local/bin`, with `cairn.el` for Emacs beside its data. If that folder is not on your PATH, the installer prints the line to add. After that, run `cairn` from anywhere. To install for everyone in `/usr/local` instead, add `-s -- --system` after `sh`.
 
-Or by hand: download the archive for your machine from Releases, check it against `SHA256SUMS`, unpack it and run `./cairn install`. The download can be deleted afterwards.
+The command makes two checks before it installs anything. The checksum shows the download arrived whole. The build attestation shows who built it: that the archive came out of this repository's release workflow. The second check needs the [GitHub CLI](https://cli.github.com), logged in; without it the script says so and goes by the checksum. Put `ATTEST=require` before `sh` to refuse the install unless both checks pass.
+
+Or by hand, which also works on a machine with no internet: download the archive for your machine and `SHA256SUMS` from Releases, carry them over, and run `sha256sum -c --ignore-missing SHA256SUMS`. Where the GitHub CLI is available, `gh attestation verify cairn-*.tar.gz --repo CurtisD4q/cairn --signer-repo CurtisD4q/pmin` checks who built it. Then unpack it and run `./cairn install`. The download can be deleted afterwards.
 
 To remove it: `cairn uninstall`. Your settings and data are kept.
 
