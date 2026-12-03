@@ -89,7 +89,7 @@ func (a *App) saveReport(c *mint.Ctx) {
 	snap := *cs
 	a.mu.Unlock()
 	path := a.st.Path(snap.Name) + "-report.md"
-	body := Report(&snap, a.entries(), time.Now())
+	body := Report(&snap, a.shown(), time.Now())
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		c.ToastError("Could not save the report: " + err.Error())
 		return

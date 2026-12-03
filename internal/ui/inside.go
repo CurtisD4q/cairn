@@ -50,7 +50,7 @@ func (a *App) toolApp(sp spec.ToolSpec) *appkit.ToolApp {
 		return t
 	}
 	t := appkit.New(sp)
-	t.Hooks = appkit.Hooks{Guard: a.guardFor(t.Spec), Ran: a.ranFor(t.Spec)}
+	t.Hooks = a.hooksFor(t.Spec)
 	a.in.apps[sp.Name] = t
 	return t
 }
@@ -187,53 +187,88 @@ func targetsIn(argv []string) []values.Value {
 	return out
 }
 
-// guardFor checks each command of a program that sends traffic: every
-// target it names must be in the case's scope. A refusal is written to
-// the audit log.
-func (a *App) guardFor(sp spec.ToolSpec) func([]string) error {
-	if !sendsTraffic(sp) {
-		return nil
-	}
-	return func(argv []string) error {
-		targets := targetsIn(argv)
-		if len(targets) == 0 {
-			return nil
-		}
-		_, _, _, rules, _ := a.snapshot()
-		var refused error
-		for _, v := range targets {
-			switch verdict := scope.Check(rules, v); verdict.Status {
-			case scope.NoScope:
-				refused = fmt.Errorf("this case has no scope yet, so %s was not run. In Case, list what you may test, then run it again", label(sp))
-			case scope.OutScope:
-				refused = fmt.Errorf("%s is outside this case's scope (%s), so nothing was sent. Add it in Case if you may test it", v.Text, strings.Join(rules, ", "))
-			}
-			if refused != nil {
-				a.record(store.Entry{Time: time.Now(), Tool: label(sp), Argv: []string{action.Command{Argv: argv}.String()}, Target: v.Text,
-					Scope: "refused: " + scope.Check(rules, v).Status.String(), Exit: -1, Error: refused.Error()})
-				return refused
-			}
-		}
-		return nil
-	}
+// runs remembers the id of each command of one program between the line
+// written before it starts and the line with its result.
+type runs struct {
+	mu sync.Mutex
+	m  map[string][]string // command line -> ids, oldest first
 }
 
-// ranFor writes each finished command to the audit log.
-func (a *App) ranFor(sp spec.ToolSpec) func(appkit.Ran) {
+func (r *runs) put(cmd, id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.m == nil {
+		r.m = map[string][]string{}
+	}
+	r.m[cmd] = append(r.m[cmd], id)
+}
+
+func (r *runs) take(cmd string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ids := r.m[cmd]
+	if len(ids) == 0 {
+		return ""
+	}
+	r.m[cmd] = ids[1:]
+	return ids[0]
+}
+
+// hooksFor is what cairn does around each command of a program opened
+// inside it. Before: for a program that sends traffic, every target it
+// names must be in the case's scope (a refusal is written to the audit
+// log); then the line saying the command is about to run is written, and
+// a command that cannot be written down is not run. After: the line with
+// its result.
+func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
 	checked := sendsTraffic(sp)
-	return func(r appkit.Ran) {
-		e := store.Entry{Time: r.Started, Tool: label(sp), Argv: []string{action.Command{Argv: r.Argv}.String()},
-			Exit: r.Exit, Seconds: r.Seconds, Scope: "no machine named"}
-		if t := targetsIn(r.Argv); len(t) > 0 {
-			e.Target = t[0].Text
-			e.Scope = "in scope"
+	var ids runs
+	scopeOf := func(argv []string) (target, scopeText string) {
+		scopeText = "no machine named"
+		if t := targetsIn(argv); len(t) > 0 {
+			target, scopeText = t[0].Text, "in scope"
 		}
 		if !checked {
-			e.Scope = "not checked (does not reach other machines)"
+			scopeText = "not checked (does not reach other machines)"
 		}
+		return
+	}
+	guard := func(argv []string) error {
+		cmd := action.Command{Argv: argv}.String()
+		if checked {
+			_, _, _, rules, _ := a.snapshot()
+			for _, v := range targetsIn(argv) {
+				var refused error
+				switch verdict := scope.Check(rules, v); verdict.Status {
+				case scope.NoScope:
+					refused = fmt.Errorf("this case has no scope yet, so %s was not run. In Case, list what you may test, then run it again", label(sp))
+				case scope.OutScope:
+					refused = fmt.Errorf("%s is outside this case's scope (%s), so nothing was sent. Add it in Case if you may test it", v.Text, strings.Join(rules, ", "))
+				}
+				if refused != nil {
+					a.record(store.Entry{Time: time.Now(), Tool: label(sp), Argv: []string{cmd}, Target: v.Text,
+						Scope: "refused: " + scope.Check(rules, v).Status.String(), Exit: -1, Error: refused.Error()})
+					return refused
+				}
+			}
+		}
+		e := store.Entry{Time: time.Now(), Tool: label(sp), Argv: []string{cmd}}
+		e.Target, e.Scope = scopeOf(argv)
+		id, err := a.begin(e)
+		if err != nil {
+			return fmt.Errorf("%s was not run: the audit log could not be written (%v)", label(sp), err)
+		}
+		ids.put(cmd, id)
+		return nil
+	}
+	ran := func(r appkit.Ran) {
+		cmd := action.Command{Argv: r.Argv}.String()
+		e := store.Entry{Time: r.Started, Tool: label(sp), Argv: []string{cmd}, Exit: r.Exit, Seconds: r.Seconds, Run: ids.take(cmd)}
+		e.Target, e.Scope = scopeOf(r.Argv)
 		if r.Err != nil {
 			e.Error = r.Err.Error()
 		}
 		a.record(e)
 	}
+	return appkit.Hooks{Guard: guard, Ran: ran}
 }

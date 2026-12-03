@@ -112,7 +112,7 @@ func (a *App) toolList() []mint.Section {
 }
 
 func (a *App) recentRuns() []mint.Section {
-	es := a.entries()
+	es := a.shown()
 	if len(es) == 0 {
 		return []mint.Section{{Rows: []mint.Row{mint.Label(mint.StyleCaption, "Nothing run yet."), mint.Label(mint.StyleCaption, "Pick a tool to begin.")}}}
 	}

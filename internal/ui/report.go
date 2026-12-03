@@ -56,6 +56,8 @@ func Report(c *store.Case, entries []store.Entry, now time.Time) string {
 
 func resultOf(e store.Entry) string {
 	switch {
+	case e.Started:
+		return "started; no result was recorded"
 	case e.Error != "":
 		return "failed: " + e.Error
 	case e.Exit != 0:

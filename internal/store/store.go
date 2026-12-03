@@ -39,6 +39,13 @@ type Entry struct {
 	Seconds  float64   `json:"seconds"`
 	Findings int       `json:"findings"`
 	Error    string    `json:"error,omitempty"`
+	// Started marks the line written before a command runs: nothing is
+	// started without a line saying it was about to. The line with the
+	// same Run that follows says how it ended. A Started line with none
+	// after it is a run that was cut off.
+	Started bool `json:"started,omitempty"`
+	// Run ties a Started line to the line with its result.
+	Run string `json:"run,omitempty"`
 }
 
 // Store is a folder of cases.

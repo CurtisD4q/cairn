@@ -219,9 +219,14 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		}
 	}
 	start := time.Now()
+	e := store.Entry{Time: start, Tool: "Opened " + p.Label(), Argv: []string{action.Command{Argv: argv}.String()}, Scope: "handed over (not checked)"}
+	run, berr := a.begin(e)
+	if berr != nil {
+		c.ToastError(p.Label() + " was not opened: the audit log could not be written.")
+		return
+	}
 	code, err := c.Handover(argv, "", nil)
-	e := store.Entry{Time: start, Tool: "Opened " + p.Label(), Argv: []string{action.Command{Argv: argv}.String()}, Scope: "handed over (not checked)",
-		Exit: code, Seconds: time.Since(start).Seconds()}
+	e.Run, e.Exit, e.Seconds = run, code, time.Since(start).Seconds()
 	if err != nil {
 		e.Error = err.Error()
 		c.ToastError("Could not open " + p.Label() + ": " + err.Error())

@@ -69,6 +69,7 @@ type session struct {
 	res      tools.Result
 	summary  string
 	lastSec  int
+	run      string // ties the line written before the run to its result
 }
 
 func (a *App) toolScreen(t tools.Tool, in tools.Input) *mint.Screen {
@@ -426,11 +427,33 @@ func (s *session) start(c *mint.Ctx) {
 			return
 		}
 	}
+	if err := s.launch(in, v); err != nil {
+		c.ToastError(s.t.Title + " was not started: the audit log could not be written.")
+		return
+	}
+	c.Toast("Started " + s.t.Title)
+}
+
+// launch writes the line that says the run is about to start, then starts
+// it. The log first: a run cairn cannot write down is not started.
+func (s *session) launch(in tools.Input, v scope.Verdict) error {
 	argv := s.t.Argv(in)
+	begun := store.Entry{Time: time.Now().UTC().Truncate(time.Second), Tool: s.t.ID, Argv: argv, Scope: "not checked", Override: s.override}
+	if s.t.Needs() {
+		begun.Target = in.Target.Text
+	}
+	if s.t.Active && s.t.Needs() {
+		begun.Scope = v.Status.String()
+	}
+	run, err := s.a.begin(begun)
+	if err != nil {
+		return err
+	}
+	s.run = run
 	s.in, s.argv, s.verdict = in, argv, v
 	s.fin, s.ran, s.lastSec = false, false, 0
 	s.job = runner.Start(commandFor(s.t, argv))
-	c.Toast("Started " + s.t.Title)
+	return nil
 }
 
 // commandFor is how a tool's command line is run: directly, never through a
@@ -470,7 +493,7 @@ func (s *session) finish() {
 	e := store.Entry{
 		Time: time.Now().UTC().Truncate(time.Second), Tool: s.t.ID, Argv: s.argv,
 		Scope: "not checked", Override: s.override, Exit: s.job.ExitCode(),
-		Seconds: s.job.Elapsed().Seconds(), Findings: len(s.res.Rows),
+		Seconds: s.job.Elapsed().Seconds(), Findings: len(s.res.Rows), Run: s.run,
 	}
 	if s.t.Needs() {
 		e.Target = s.in.Target.Text

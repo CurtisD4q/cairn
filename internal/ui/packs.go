@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,6 +54,11 @@ type caseRecorder struct{ a *App }
 
 func (r caseRecorder) Record(e action.Entry) error {
 	s := store.Entry{Time: e.Time, Tool: e.Name, Argv: e.Commands, Target: e.Target, Exit: e.Exit, Seconds: e.Seconds, Error: e.Error}
+	if e.Risk != "read" && e.Agreed {
+		// The action layer writes a change twice, with the same time and
+		// name: before it runs, and with how it ended.
+		s.Started, s.Run = e.Started, strconv.FormatInt(e.Time.UnixNano(), 36)+" "+e.Name
+	}
 	switch {
 	case e.Risk == "read":
 		s.Scope = "reads only"

@@ -13,7 +13,7 @@ import (
 // logScreen lists every command run in the case, newest first.
 func (a *App) logScreen() *mint.Screen {
 	rows := func() [][]string {
-		es := a.entries()
+		es := a.shown()
 		out := make([][]string, 0, len(es))
 		for i := len(es) - 1; i >= 0; i-- {
 			e := es[i]
@@ -28,7 +28,7 @@ func (a *App) logScreen() *mint.Screen {
 	table := mint.Table(mint.TableOpts{
 		Headers: []string{"When", "Tool", "Target", "Scope", "Result"}, Get: rows, Empty: "Nothing has been run in this case yet.",
 		OnSelect: func(c *mint.Ctx, i int, _ []string) {
-			es := a.entries()
+			es := a.shown()
 			if i < 0 || i >= len(es) {
 				return
 			}

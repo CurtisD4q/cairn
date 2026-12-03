@@ -3,10 +3,14 @@
 package ui
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/CurtisD4q/pmin-kit"
 	"github.com/CurtisD4q/pmin-kit/runner"
@@ -208,6 +212,46 @@ func (a *App) record(e store.Entry) error {
 	a.ents = append(a.ents, e)
 	a.mu.Unlock()
 	return nil
+}
+
+// begin writes the line that says e is about to run, and returns the id
+// that ties it to the line with its result (set it as that entry's Run).
+// When the line cannot be written the command must not be started.
+func (a *App) begin(e store.Entry) (run string, err error) {
+	e.Started = true
+	e.Run = newRun()
+	e.Exit, e.Seconds, e.Findings, e.Error = 0, 0, 0, ""
+	return e.Run, a.record(e)
+}
+
+func newRun() string {
+	var b [6]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 36)
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// shown is the log as a person reads it: one line for each run. The line
+// written before a run started is left out once its result is there; one
+// with no result stays, as a run that was cut off.
+func (a *App) shown() []store.Entry { return shownOf(a.entries()) }
+
+func shownOf(es []store.Entry) []store.Entry {
+	done := map[string]bool{}
+	for _, e := range es {
+		if !e.Started && e.Run != "" {
+			done[e.Run] = true
+		}
+	}
+	out := make([]store.Entry, 0, len(es))
+	for _, e := range es {
+		if e.Started && done[e.Run] {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
 }
 
 func (a *App) entries() []store.Entry {
