@@ -10,6 +10,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -193,6 +194,11 @@ func (a *App) openProgram(c *mint.Ctx, p programs.Program) {
 // the terminal until it quits.
 func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 	items := []mint.Choice{{Label: "Open " + p.Label(), Value: ""}}
+	// Where the terminal can split (tmux, kitty, WezTerm), the program can
+	// open in a pane of its own, with cairn still on show next to it.
+	if how := besideHow(); how != "" {
+		items = append(items, mint.Choice{Label: "Open " + p.Label() + " beside cairn — in a new " + how + " pane", Value: besideValue})
+	}
 	for _, it := range p.Items {
 		label := "Start at " + it.Label
 		if it.Desc != "" {
@@ -205,7 +211,8 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		return
 	}
 	argv := []string{p.Path}
-	if pick.Value != "" {
+	beside := pick.Value == besideValue
+	if pick.Value != "" && !beside {
 		argv = append(argv, "--screen", pick.Value)
 	}
 	if p.Group == "Act on targets" {
@@ -217,6 +224,18 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		if !c.Confirm("Open "+p.Label()+"?", p.Label()+" sends traffic to the targets you give it, and it opens on its own, so cairn cannot check them: check each target yourself.\n\n"+scopeText) {
 			return
 		}
+	}
+	if beside {
+		how, err := a.launchBeside(p.Label(), argv)
+		switch {
+		case errors.Is(err, errNoAudit):
+			c.ToastError(p.Label() + " was not opened: the audit log could not be written.")
+		case err != nil:
+			c.ToastError("Could not open " + p.Label() + " beside cairn: " + err.Error())
+		default:
+			c.Toast(p.Label() + " is open beside cairn, in a new " + how + " pane")
+		}
+		return
 	}
 	start := time.Now()
 	e := store.Entry{Time: start, Tool: "Opened " + p.Label(), Argv: []string{action.Command{Argv: argv}.String()}, Scope: "handed over (not checked)"}
@@ -232,4 +251,35 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		c.ToastError("Could not open " + p.Label() + ": " + err.Error())
 	}
 	a.record(e)
+}
+
+// besideValue marks the choice to open a program beside cairn. No screen
+// is named this: a screen's name has no control character in it.
+const besideValue = "\x00beside"
+
+// How a program is opened beside cairn; variables so tests can stand in.
+var (
+	besideHow  = mint.BesideHow
+	openBeside = mint.OpenBeside
+)
+
+var errNoAudit = errors.New("the audit log could not be written")
+
+// launchBeside opens a program in a pane of its own beside cairn, written
+// down first as every run is. It runs on there: cairn records that it was
+// opened and does not see it end.
+func (a *App) launchBeside(label string, argv []string) (how string, err error) {
+	e := store.Entry{Time: time.Now(), Tool: "Opened " + label, Argv: []string{action.Command{Argv: argv}.String()},
+		Scope: "opened beside cairn (not checked; cairn does not see it end)"}
+	run, berr := a.begin(e)
+	if berr != nil {
+		return "", errNoAudit
+	}
+	how, err = openBeside(argv, "")
+	e.Run = run
+	if err != nil {
+		e.Exit, e.Error = -1, err.Error()
+	}
+	a.record(e)
+	return how, err
 }

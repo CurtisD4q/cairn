@@ -306,6 +306,11 @@ func (a *App) Run() {
 		Items:   a.Items(),
 		Status:  a.status,
 		Context: a.context,
+		// Pages stay open, as tabs do: going from Workbench to Case and
+		// back loses nothing, and , and . step through the open ones. The
+		// next run starts on the page this one ended on.
+		KeepPages: true,
+		Remember:  true,
 		QuickStart: []string{
 			"Pick Workbench from the menu. Set a scope in Case before you",
 			"test anything that is not your own machine.",
@@ -313,6 +318,7 @@ func (a *App) Run() {
 			"Pick a tool in Tools; what it finds is kept in Recent.",
 			"",
 			"m shows every page down the left; Enter opens one.",
+			"Pages stay open: , and . step through the open ones.",
 			"Tab or 1-3 moves between panes · / filters a list",
 			"? lists every key · q quits",
 		},
