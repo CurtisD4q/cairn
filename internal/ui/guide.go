@@ -1,6 +1,11 @@
 package ui
 
-import "github.com/CurtisD4q/pmin-kit"
+import (
+	"strings"
+	"unicode/utf8"
+
+	"github.com/CurtisD4q/pmin-kit"
+)
 
 // guide is the short orientation: a few lines, in plain words.
 func (a *App) guide() *mint.Screen {
@@ -18,6 +23,64 @@ func (a *App) guide() *mint.Screen {
 	add("5. Look, hunt and harden", "What's wrong runs checks for signs that someone got in, or what others can reach. Threats narrows the logs down to failed logins, logins or administrator commands, step by step. Machines keeps the machines you work on, for ssh and tunnels. Hardening changes accounts, permissions, the firewall and ssh settings, and puts a change back on its own if it cuts you off.")
 	add("6. Any program, in the Mint layout", "Programs opens any command-line program inside cairn: its options, the exact command, Run and what came back, in panes. Type a name with Open a program, or choose one from the groups. For programs that reach other machines, every command is checked against the case's scope first, and refused if a target is outside it. Every run goes in the audit log.")
 	add("7. Everything is recorded", "The Audit log lists everything done in the case, by every part of cairn: each command, when it ran, and whether it was in scope or agreed to. Save a report from the Case screen when you are done.")
-	rows = append(rows, text(mint.StyleCaption, "Keys: arrows move, Enter opens or changes, Tab moves between panes, b goes back, q quits. The mouse works too. Set MINT_KEYS=emacs or vim for those key styles.")...)
+	rows = append(rows, mint.Label(mint.StyleHeading, "Every key"))
+	rows = append(rows, text(mint.StyleCaption, "? shows this list for the screen you are on, from any screen.")...)
+	for _, k := range guideKeys {
+		if k[0] == "" {
+			rows = append(rows, mint.Spacer(), mint.Label(mint.StyleHeading, k[1]))
+			continue
+		}
+		// A line of text, not a row to select: the guide is for reading.
+		rows = append(rows, mint.Note(k[0]+strings.Repeat(" ", max(2, 16-utf8.RuneCountInString(k[0])))+k[1]))
+	}
+	rows = append(rows, mint.Spacer())
+	rows = append(rows, text(mint.StyleCaption, "Set MINT_KEYS=emacs or vim for those key styles.")...)
 	return &mint.Screen{Icon: "?", Title: "Guide", Hints: " ↑↓ scroll   b back   q quit ", Sections: []mint.Section{{Rows: rows}}}
+}
+
+// guideKeys are every key, in groups (a group's name has no key). They are
+// the keys Mint gives every screen, as its ? list has them.
+var guideKeys = [][2]string{
+	{"", "Moving"},
+	{"↑ ↓", "move up and down"},
+	{"PgUp PgDn", "a page at a time"},
+	{"Home End", "the first or last row"},
+	{"Tab  Shift+Tab", "the next or previous pane"},
+	{"1 – 9", "go straight to a pane"},
+	{"[  ]", "make the pane smaller or larger"},
+	{"|", "hide or show the pane"},
+	{"z", "the pane alone, filling the page; z again for every pane"},
+	{"", "Rows"},
+	{"Enter", "open the row, or change it"},
+	{"Space", "tick or change the row"},
+	{"← →", "change the row's value; on a wide table, scroll sideways"},
+	{"H  L", "on a wide table, make the column narrower or wider"},
+	{"y", "copy the row"},
+	{"/", "filter the list: ↑ ↓ move, Enter keeps the filter, Esc clears it"},
+	{"", "While changing a row"},
+	{"type", "the new value"},
+	{"Enter", "save it"},
+	{"Esc", "leave it as it was"},
+	{"", "In a pop-up"},
+	{"← →", "choose between the answers"},
+	{"y  n", "yes or no"},
+	{"↑ ↓", "move in a list; type to filter it"},
+	{"Space", "mark a row, where several can be chosen"},
+	{"Enter", "confirm, select or dismiss"},
+	{"Esc", "cancel"},
+	{"", "Pages"},
+	{"m", "the list of pages; Enter opens one, m or Esc closes the list"},
+	{",  .", "the open page before or after this one"},
+	{"b  Esc", "back"},
+	{"q", "quit"},
+	{"?", "every key for the screen you are on"},
+	{"", "Reading results, a log or this guide"},
+	{"↑ ↓", "scroll"},
+	{"/", "find; n and N go to the next and the one before"},
+	{"s", "save what is shown"},
+	{"", "The mouse"},
+	{"click", "choose a row; twice to open it"},
+	{"wheel", "scroll"},
+	{"drag", "a pane's title line to resize it, a scroll bar to scroll"},
+	{"right button", "a menu for the row"},
 }

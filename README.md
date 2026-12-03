@@ -121,7 +121,7 @@ cairn opens on a menu of its pages: Workbench, Case, Programs, What's wrong, Thr
 
 ![The workbench after some runs: the case, the tools grouped by what they do, and recent runs](screenshots/workbench.png)
 
-Keys: arrows move, Enter opens or changes, Tab (or `1`–`3` on many screens) moves between panes, `/` filters a list, `m` opens the list of pages (Enter opens one), `,` and `.` step through the pages you have open, `?` lists every key, `b` goes back, `q` quits; the mouse works. A scope-checked tool asks before it runs, showing the exact command. Pages stay open as you move between them, and cairn starts on the page you were last on. `MINT_KEYS=emacs` or `vim` adds those key styles. Colours follow the Mint theme screen, or `MINT_PALETTE`.
+Keys: arrows move, Enter opens or changes, Tab (or `1`–`3` on many screens) moves between panes, `/` filters a list, `m` opens the list of pages (Enter opens one), `,` and `.` step through the pages you have open, `?` lists every key (the footer shows the case and messages, not keys; the Guide has the full list too), `b` goes back, `q` quits; the mouse works. A scope-checked tool asks before it runs, showing the exact command. Pages stay open as you move between them, and cairn starts on the page you were last on. `MINT_KEYS=emacs` or `vim` adds those key styles. Colours follow the Mint theme screen, or `MINT_PALETTE`.
 
 ## In Emacs
 

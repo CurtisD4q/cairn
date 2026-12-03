@@ -311,6 +311,9 @@ func (a *App) Run() {
 		// next run starts on the page this one ended on.
 		KeepPages: true,
 		Remember:  true,
+		// The footer shows the case and messages, not the keys: ? lists
+		// every key on any screen, and the Guide has them all.
+		HideKeys: true,
 		QuickStart: []string{
 			"Pick Workbench from the menu. Set a scope in Case before you",
 			"test anything that is not your own machine.",
@@ -320,7 +323,7 @@ func (a *App) Run() {
 			"m shows every page down the left; Enter opens one.",
 			"Pages stay open: , and . step through the open ones.",
 			"Tab or 1-3 moves between panes · / filters a list",
-			"? lists every key · q quits",
+			"? lists every key, on any screen · q quits",
 		},
 	}
 	app.Run()
