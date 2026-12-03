@@ -21,6 +21,10 @@ These show the current `main` branch, using a demo case and test services on the
 | ![In Programs, a run at a target outside the scope is refused](screenshots/refused.png) | ![The audit log: a refused run, a run in scope, and three read-only checks](screenshots/auditlog.png) |
 | **Refused in Programs.** An address outside the scope is refused before nmap starts. | **Audit log.** Runs, refusals and checks, each with its time and result. |
 
+![The list of pages over Programs, with a dot beside Workbench and Case, which are still open](screenshots/pages.png)
+
+**Pages stay open.** A dot marks each open page; `,` and `.` step through them.
+
 ## What it does
 
 - **One case, one target.** Type a target once. Every tool starts with it, in the form that tool needs (an address for `ping`, a web address for `curl`).
