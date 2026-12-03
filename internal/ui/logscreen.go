@@ -26,7 +26,7 @@ func (a *App) logScreen() *mint.Screen {
 		return out
 	}
 	table := mint.Table(mint.TableOpts{
-		Headers: []string{"When", "Tool", "Target", "Scope", "Result"}, Get: rows, Empty: "Nothing has been run in this case yet.",
+		Headers: []string{"When", "Tool", "Target", "Scope", "Result"}, Get: rows, Empty: "Nothing has been run in this case yet.", Stripes: true,
 		OnSelect: func(c *mint.Ctx, i int, _ []string) {
 			es := a.shown()
 			if i < 0 || i >= len(es) {
