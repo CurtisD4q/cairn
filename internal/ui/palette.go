@@ -14,10 +14,10 @@ const cairnSpec = "accent=#5eead4,bright=#ccfbf1,text=#e2e8f0,muted=#94a3b8,on=#
 // UsePalette gives the app its own colours, unless the person has chosen a
 // theme (in the Theme screen or with MINT_PALETTE), which always wins.
 func UsePalette() {
-	if os.Getenv("MINT_PALETTE") != "" || theme.Current() != "default" {
+	if os.Getenv("MINT_PALETTE") != "" || theme.Current() != "default-dark" {
 		return
 	}
-	if p, err := theme.FromSpec(theme.Load("default"), cairnSpec); err == nil {
+	if p, err := theme.FromSpec(theme.Load("default-dark"), cairnSpec); err == nil {
 		mint.SetPalette(p)
 	}
 }
