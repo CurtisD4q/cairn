@@ -18,8 +18,8 @@ github.com/CurtisD4q/pmin-serial v0.0.0-20261123013707-b9dd6103a310 h1:rFR32SYC5
 github.com/CurtisD4q/pmin-serial v0.0.0-20261123013707-b9dd6103a310/go.mod h1:+SFsQNJvw4NmrXGxMETkbStJVjo+iW4dXDd5o2zDg4U=
 github.com/CurtisD4q/pmin-sys v0.0.0-20261201035511-c7aed480f3a0 h1:9xEAhSFJa4fNedqFXQ05ciVD6KCyuoDvy5qSfe34JP0=
 github.com/CurtisD4q/pmin-sys v0.0.0-20261201035511-c7aed480f3a0/go.mod h1:V0Rr6rAlFn0iGiPZhLFEewR2YSQCukKlo9cAH/g8AqY=
-github.com/CurtisD4q/pmin-tools v0.0.0-20261202222441-9694822b8907 h1:8D0GomRx/9jhFiNo/FAAOsDLrXD/NNXMECWTfV5iQ6s=
-github.com/CurtisD4q/pmin-tools v0.0.0-20261202222441-9694822b8907/go.mod h1:ZvPqdmVUfTQiCbnbxuA2cYWEvtzBtC0YGiu80DC6V7Q=
+github.com/CurtisD4q/pmin-tools v0.0.0-20261203003250-fbaacec61cea h1:fKQw30yCEWuy6iV2DldxF9knDWcwSOCsQFr8XwJlhXc=
+github.com/CurtisD4q/pmin-tools v0.0.0-20261203003250-fbaacec61cea/go.mod h1:ZvPqdmVUfTQiCbnbxuA2cYWEvtzBtC0YGiu80DC6V7Q=
 github.com/CurtisD4q/pmin-warden v0.0.0-20261202222657-4dd6a57d5d72 h1:CBNukymRpVRPS5FkaBkGQTubObx3HgaHUJYN3Z9bL98=
 github.com/CurtisD4q/pmin-warden v0.0.0-20261202222657-4dd6a57d5d72/go.mod h1:bonQeBYNttaP2aIfnPvkpQ8E3OLqkKVe63mHFl+1M80=
 github.com/CurtisD4q/pmin-wrap/v2 v2.0.1-0.20261122211534-5f24c99d83a7 h1:CeC5U33KbumbXgBKB4CxP/5cpXgU76mzk3SiBo0meWE=

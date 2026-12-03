@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/CurtisD4q/pmin-tools/audit"
 	"os"
 
 	"github.com/CurtisD4q/pmin-base/selfinstall"
@@ -31,6 +32,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
 		os.Exit(1)
 	}
+	// cairn audit verify|head|path [CASE]: check that a case's log has not
+	// been changed, or print its head to keep somewhere else.
+	if len(os.Args) > 1 && os.Args[1] == "audit" {
+		os.Exit(auditCommand(st, os.Args[2:]))
+	}
 	a, err := ui.New(st)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
@@ -38,4 +44,25 @@ func main() {
 	}
 	// With no arguments cairn opens on its launch menu.
 	a.Run()
+}
+
+func auditCommand(st *store.Store, args []string) int {
+	if len(args) == 0 || (args[0] != "verify" && args[0] != "head" && args[0] != "path") || len(args) > 2 {
+		fmt.Fprintln(os.Stderr, "usage: cairn audit verify | head | path [CASE]\n\nWith no CASE, the case that is open. A case's report (in Case) is how its log is sent on.")
+		return 2
+	}
+	name := st.Current()
+	if len(args) == 2 {
+		name = args[1]
+	}
+	if name == "" {
+		fmt.Fprintln(os.Stderr, "cairn: no case has been opened yet, so there is no log to check.")
+		return 1
+	}
+	path, err := st.LogPath(name)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cairn:", err)
+		return 1
+	}
+	return audit.Run("cairn", path, args[:1], os.Stdout, os.Stderr)
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/CurtisD4q/pmin-tools/audit"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -215,15 +216,28 @@ func (s *Store) Append(name string, e Entry) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	f, err := os.OpenFile(s.logFile(name), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	// Each line carries the hash of the line before it, and is on disk
+	// before this returns: a later change to the log shows in Verify.
+	return audit.AppendLine(s.logFile(name), b)
+}
+
+// LogPath is the file holding a case's audit log.
+func (s *Store) LogPath(name string) (string, error) {
+	name, err := CleanName(name)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if _, err := f.Write(append(b, '\n')); err != nil {
-		f.Close()
-		return err
+	return s.logFile(name), nil
+}
+
+// Verify checks that a case's audit log has not been changed since it was
+// written (see pmin-tools/audit.Verify, and its limits).
+func (s *Store) Verify(name string) (audit.Check, error) {
+	p, err := s.LogPath(name)
+	if err != nil {
+		return audit.Check{}, err
 	}
-	return f.Close()
+	return audit.Verify(p)
 }
 
 // Entries reads a case's audit log, oldest first. A line that cannot be

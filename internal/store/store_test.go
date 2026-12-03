@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -121,5 +122,37 @@ func TestDamagedCaseIsReported(t *testing.T) {
 func TestCleanNameTrimsPastedWhitespace(t *testing.T) {
 	if n, err := CleanName("  Acme \n"); err != nil || n != "acme" {
 		t.Errorf("got %q %v", n, err)
+	}
+}
+
+// The log is chained: a line changed after it was written shows.
+func TestTheLogShowsWhenItWasChanged(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create("c"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4; i++ {
+		if err := s.Append("c", Entry{Time: time.Now(), Tool: "nmap", Scope: "in scope", Target: "10.0.0.5"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if c, err := s.Verify("c"); err != nil || !c.OK() || c.Lines != 4 {
+		t.Fatalf("%+v %v", c, err)
+	}
+	p, _ := s.LogPath("c")
+	b, _ := os.ReadFile(p)
+	changed := strings.Replace(string(b), "10.0.0.5", "10.0.0.9", 1)
+	os.WriteFile(p, []byte(changed), 0o600)
+	if c, _ := s.Verify("c"); c.OK() || c.Breaks[0].Line != 2 {
+		t.Fatalf("%+v", c)
+	}
+	if es, _ := s.Entries("c"); len(es) != 4 {
+		t.Fatal("a changed log is still read")
+	}
+	if _, err := s.LogPath("../x"); err == nil {
+		t.Fatal("a case name cannot leave the folder")
 	}
 }
