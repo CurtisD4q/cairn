@@ -14,11 +14,11 @@ These show the current `main` branch, using a demo case and test services on the
 |---|---|
 | ![A port scan: its options in plain words, the exact command, and the open ports as a table](screenshots/results.png) | ![Send to: a web port found by a scan, ready to open in another tool, hunt for, save as a machine, add to the case or copy](screenshots/sendto.png) |
 | **Run a tool.** Its options in plain words, the exact command, and what came back as a table. | **Send it on.** Pass a result to another tool, the logs, the machines list or the case. |
-| ![What's wrong, "What can others reach here?": ports open to every network listed first, and a log check that says it could not tell](screenshots/intrusion.png) | ![Threats: the failed-logins chain of filters, with the command it makes](screenshots/hunt.png) |
+| ![What's wrong, "What can others reach here?": ports open to every network listed first, then the checks that found nothing](screenshots/intrusion.png) | ![Threats: the failed-logins chain of filters, with the command it makes](screenshots/hunt.png) |
 | **What's wrong.** Start from what you notice. Here, what others can reach; there was no system journal, so the log check could not tell. | **Threats.** A chain of filters, one step at a time, with the command it makes. |
 | ![Programs: programs opened by name, in drop-down groups](screenshots/programs.png) | ![nmap opened inside cairn: its options, target, output and Run in panes, with the case's scope above](screenshots/inside.png) |
 | **Programs.** Open a program by name, or choose from drop-down groups. | **A program inside cairn.** nmap's options, target, output and Run, with the case's scope above. |
-| ![In Programs, a run at a target outside the scope is refused](screenshots/refused.png) | ![The audit log: a refused run, a run in scope, and three read-only checks](screenshots/auditlog.png) |
+| ![In Programs, a run at a target outside the scope is refused](screenshots/refused.png) | ![The audit log: a refused run, two runs in scope, and three read-only checks](screenshots/auditlog.png) |
 | **Refused in Programs.** An address outside the scope is refused before nmap starts. | **Audit log.** Runs, refusals and checks, each with its time and result. |
 
 ![The list of pages over Programs, with a dot beside Workbench and Case, which are still open](screenshots/pages.png)
