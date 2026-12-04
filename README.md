@@ -4,7 +4,7 @@ A terminal workbench for security work. Keep a **case**, say what you are **allo
 
 **Install:** `curl -fsSL https://raw.githubusercontent.com/CurtisD4q/cairn/main/install.sh | sh` (Linux; there are macOS builds too, which are not tested; [more ways below](#install)).
 
-Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are pmin-kit, with its own look and layout. It runs in a modern terminal and inside Emacs.
+Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are min-kit, with its own look and layout. It runs in a modern terminal and inside Emacs.
 
 ## Screenshots
 
@@ -44,15 +44,15 @@ cairn is a program built with pmin (tier `example` in `pmin.json`). It uses the 
 
 | Part of cairn | Module | What cairn adds |
 |---|---|---|
-| What's wrong, Health | pmin-lookout | Five security checks and two symptoms, as data |
-| Threats | pmin-conduit | The ssh and sudo logs as sources, a "Pick out addresses" step, and three ready-made hunts |
-| Machines, Keys | pmin-bridge | Saving a result as a machine, checked against the case's scope |
-| Hardening | pmin-warden | Its lockout guard, served by cairn itself |
-| Programs | pmin-wrap | Any program in the Mint layout, held to the case's scope |
+| What's wrong, Health | min-lookout | Five security checks and two symptoms, as data |
+| Threats | min-conduit | The ssh and sudo logs as sources, a "Pick out addresses" step, and three ready-made hunts |
+| Machines, Keys | min-bridge | Saving a result as a machine, checked against the case's scope |
+| Hardening | min-warden | Its lockout guard, served by cairn itself |
+| Programs | min-wrap | Any program in the Mint layout, held to the case's scope |
 
-The modules never import an engine, so cairn plugs them in itself (`plug` in `internal/ui/packs.go`): Warden reads and changes the firewall with pmin-netfilter, and Bridge opens serial consoles with pmin-serial.
+The modules never import an engine, so cairn plugs them in itself (`plug` in `internal/ui/packs.go`): Warden reads and changes the firewall with min-netfilter, and Bridge opens serial consoles with min-serial.
 
-The modules write into the open case's audit log. The screens come from pmin-kit; the checks, values, wording and scope rules from pmin-base and pmin-tools.
+The modules write into the open case's audit log. The screens come from min-kit; the checks, values, wording and scope rules from min-base and min-tools.
 
 ## Tools in this version
 
@@ -72,7 +72,7 @@ The tools, checks and log hunts are written for Linux. There are macOS builds, b
 
 ## Programs
 
-*Programs* opens command-line programs inside cairn, in the Mint layout: options in panes, the exact command, Run, and what came back, the way pmin-wrap shows it, in cairn's own frame.
+*Programs* opens command-line programs inside cairn, in the Mint layout: options in panes, the exact command, Run, and what came back, the way min-wrap shows it, in cairn's own frame.
 
 ![nmap opened inside cairn: its options, targets, output and Run in panes, with the case's scope above](screenshots/inside.png)
 
@@ -125,7 +125,7 @@ Keys: arrows move, Enter opens or changes, Tab (or `1`–`3` on many screens) mo
 
 ## In Emacs
 
-`emacs/cairn.el` adds `M-x cairn`. If `mint.el` (part of pmin-kit, which is private) is installed, cairn is started with it (handover in terminal Emacs, Emacs keys, your theme's colours). Otherwise it runs in a `term` buffer. `M-x cairn-cases` opens the folder of cases and saved reports in Dired.
+`emacs/cairn.el` adds `M-x cairn`. If `mint.el` (part of min-kit, which is private) is installed, cairn is started with it (handover in terminal Emacs, Emacs keys, your theme's colours). Otherwise it runs in a `term` buffer. `M-x cairn-cases` opens the folder of cases and saved reports in Dired.
 
 The installer puts `cairn.el` in cairn's data folder. Load it from your init file:
 
@@ -178,4 +178,4 @@ Tests include live runs of `ss`, `curl`, `ping`, `traceroute` and `nmap` against
 
 ## Licence
 
-Apache-2.0, as pmin-kit.
+Apache-2.0, as min-kit.

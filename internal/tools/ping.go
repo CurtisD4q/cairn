@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 // Ping checks that a host answers and how quickly.

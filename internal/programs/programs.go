@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CurtisD4q/pmin-tools/action"
-	gen "github.com/CurtisD4q/pmin-wrap/v2/gen"
-	"github.com/CurtisD4q/pmin-wrap/v2/spec"
+	"github.com/CurtisD4q/min-tools/action"
+	gen "github.com/CurtisD4q/min-wrap/v2/gen"
+	"github.com/CurtisD4q/min-wrap/v2/spec"
 )
 
 // Item is one screen an app opens at.

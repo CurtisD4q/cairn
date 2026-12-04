@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"github.com/CurtisD4q/pmin-base/values"
-	"github.com/CurtisD4q/pmin-tools/scope"
+	"github.com/CurtisD4q/min-base/values"
+	"github.com/CurtisD4q/min-tools/scope"
 	"strings"
 
-	"github.com/CurtisD4q/pmin-kit"
+	"github.com/CurtisD4q/min-kit"
 )
 
 // wrap breaks text into lines of at most width cells, at spaces.

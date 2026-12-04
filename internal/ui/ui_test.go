@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/CurtisD4q/cairn/internal/security"
-	"github.com/CurtisD4q/pmin-tools/action"
+	"github.com/CurtisD4q/min-tools/action"
 	"os"
 	"regexp"
 	"strconv"
@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CurtisD4q/pmin-kit/runner"
+	"github.com/CurtisD4q/min-kit/runner"
 
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
-	"github.com/CurtisD4q/pmin-base/values"
-	"github.com/CurtisD4q/pmin-tools/scope"
+	"github.com/CurtisD4q/min-base/values"
+	"github.com/CurtisD4q/min-tools/scope"
 )
 
 func newApp(t *testing.T) (*App, *store.Store) {

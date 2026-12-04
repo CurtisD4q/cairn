@@ -3,9 +3,9 @@ package ui
 import (
 	"time"
 
-	txt "github.com/CurtisD4q/pmin-base/text"
+	txt "github.com/CurtisD4q/min-base/text"
 
-	"github.com/CurtisD4q/pmin-kit"
+	"github.com/CurtisD4q/min-kit"
 
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"

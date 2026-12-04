@@ -3,8 +3,8 @@ package ui
 import (
 	"testing"
 
-	bridge "github.com/CurtisD4q/pmin-bridge"
-	warden "github.com/CurtisD4q/pmin-warden"
+	bridge "github.com/CurtisD4q/min-bridge"
+	warden "github.com/CurtisD4q/min-warden"
 )
 
 // cairn plugs in the engines its packs need: without them Hardening would

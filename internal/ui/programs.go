@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	mint "github.com/CurtisD4q/pmin-kit"
-	"github.com/CurtisD4q/pmin-kit/layouts"
+	mint "github.com/CurtisD4q/min-kit"
+	"github.com/CurtisD4q/min-kit/layouts"
 
-	"github.com/CurtisD4q/pmin-tools/action"
-	gen "github.com/CurtisD4q/pmin-wrap/v2/gen"
-	"github.com/CurtisD4q/pmin-wrap/v2/spec"
+	"github.com/CurtisD4q/min-tools/action"
+	gen "github.com/CurtisD4q/min-wrap/v2/gen"
+	"github.com/CurtisD4q/min-wrap/v2/spec"
 
 	"github.com/CurtisD4q/cairn/internal/programs"
 	"github.com/CurtisD4q/cairn/internal/store"

@@ -5,16 +5,16 @@
   "summary": "A security workbench built with pmin: cases, scope, tools, intrusion checks and hardening",
   "audience": "user",
   "requires": [
-    "pmin-base",
-    "pmin-bridge",
-    "pmin-conduit",
-    "pmin-kit",
-    "pmin-lookout",
-    "pmin-netfilter",
-    "pmin-serial",
-    "pmin-tools",
-    "pmin-warden",
-    "pmin-wrap"
+    "min-base",
+    "min-bridge",
+    "min-conduit",
+    "min-kit",
+    "min-lookout",
+    "min-netfilter",
+    "min-serial",
+    "min-tools",
+    "min-warden",
+    "min-wrap"
   ],
   "status": "v0"
 }

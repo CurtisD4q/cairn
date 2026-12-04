@@ -5,11 +5,11 @@ package main
 
 import (
 	"fmt"
-	"github.com/CurtisD4q/pmin-tools/audit"
+	"github.com/CurtisD4q/min-tools/audit"
 	"os"
 
-	"github.com/CurtisD4q/pmin-base/selfinstall"
-	warden "github.com/CurtisD4q/pmin-warden"
+	"github.com/CurtisD4q/min-base/selfinstall"
+	warden "github.com/CurtisD4q/min-warden"
 
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/ui"

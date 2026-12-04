@@ -1,12 +1,12 @@
 package tools
 
 import (
-	txt "github.com/CurtisD4q/pmin-base/text"
+	txt "github.com/CurtisD4q/min-base/text"
 	"regexp"
 	"strings"
 	"time"
 
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 // Ss lists what this computer is listening on.

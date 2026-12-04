@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/CurtisD4q/pmin-tools/audit"
+	"github.com/CurtisD4q/min-tools/audit"
 	"os"
 	"path/filepath"
 	"regexp"

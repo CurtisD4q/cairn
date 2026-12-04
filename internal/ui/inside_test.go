@@ -4,15 +4,15 @@ import (
 	"errors"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
-	"github.com/CurtisD4q/pmin-tools/scope"
+	"github.com/CurtisD4q/min-tools/scope"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	appkit "github.com/CurtisD4q/pmin-wrap/v2/appkit"
-	"github.com/CurtisD4q/pmin-wrap/v2/spec"
+	appkit "github.com/CurtisD4q/min-wrap/v2/appkit"
+	"github.com/CurtisD4q/min-wrap/v2/spec"
 )
 
 func TestTargetsInACommand(t *testing.T) {

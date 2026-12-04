@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/CurtisD4q/pmin-kit"
+	"github.com/CurtisD4q/min-kit"
 )
 
 // guide is the short orientation: a few lines, in plain words.
