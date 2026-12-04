@@ -18,8 +18,8 @@ github.com/CurtisD4q/min-serial v0.0.0-20261204191810-f641f8bd7017 h1:/dYthPSimT
 github.com/CurtisD4q/min-serial v0.0.0-20261204191810-f641f8bd7017/go.mod h1:F7n5Bq/oLspo7dJZIuCsPhyYrFOiumnjaP1TEc7I10o=
 github.com/CurtisD4q/min-sys v0.0.0-20261204185653-208e2b03d251 h1:kZnQ5fUg21JzW36omXZQWsKZtfZPoTySWD2pigmmsWg=
 github.com/CurtisD4q/min-sys v0.0.0-20261204185653-208e2b03d251/go.mod h1:lZb29HWw9a4RwX8Djnhm4ztIzD4Cxc9cBQvZSJP185E=
-github.com/CurtisD4q/min-tools v0.0.0-20261204190345-9cc13aa2449f h1:baBKl91D1cuY2yfivvYelav0ahYgE6Cc+dlqYfw5afg=
-github.com/CurtisD4q/min-tools v0.0.0-20261204190345-9cc13aa2449f/go.mod h1:8/Yi5YNwEvx5clC6GXGMa0Jir1Pg5VT/q8OY4gRGvQQ=
+github.com/CurtisD4q/min-tools v0.0.0-20261204215913-df1dfa739941 h1:BX9C8Gw7hm0Z5cKzUeZ/XdzAD/n2BWXfPUQB6cuycBw=
+github.com/CurtisD4q/min-tools v0.0.0-20261204215913-df1dfa739941/go.mod h1:8/Yi5YNwEvx5clC6GXGMa0Jir1Pg5VT/q8OY4gRGvQQ=
 github.com/CurtisD4q/min-warden v0.0.0-20261204192246-1638ba199dbc h1:hWfqcOOYMoYF9zkyd3q5+VDaNxTMXYJWOk65rtgp9eA=
 github.com/CurtisD4q/min-warden v0.0.0-20261204192246-1638ba199dbc/go.mod h1:99+GvGSLsIy0Z+BEAnIdwiJPlGHZJaExLHX/u28bgt8=
 github.com/CurtisD4q/min-wrap/v2 v2.0.1-0.20261204205428-7538d0b380fe h1:jiWpyGbEaklTmeYU5MBmcsyhvm9nFWBn7H4FNmchbBU=

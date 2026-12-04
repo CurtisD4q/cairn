@@ -10,7 +10,7 @@ require (
 	github.com/CurtisD4q/min-lookout v0.0.0-20261204192220-215bed409fe6
 	github.com/CurtisD4q/min-netfilter v0.0.0-20261204191804-60e528a2ab74
 	github.com/CurtisD4q/min-serial v0.0.0-20261204191810-f641f8bd7017
-	github.com/CurtisD4q/min-tools v0.0.0-20261204190345-9cc13aa2449f
+	github.com/CurtisD4q/min-tools v0.0.0-20261204215913-df1dfa739941
 	github.com/CurtisD4q/min-warden v0.0.0-20261204192246-1638ba199dbc
 	github.com/CurtisD4q/min-wrap/v2 v2.0.1-0.20261204205428-7538d0b380fe
 )
