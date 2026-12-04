@@ -3,19 +3,19 @@ module github.com/CurtisD4q/cairn
 go 1.21
 
 require (
-	github.com/CurtisD4q/pmin-base v0.0.0-20261202235659-2dabf170decf
-	github.com/CurtisD4q/pmin-bridge v0.0.0-20261203004323-f2f82a438a83
-	github.com/CurtisD4q/pmin-conduit v0.0.0-20261203004311-eb972db00324
-	github.com/CurtisD4q/pmin-kit v0.0.0-20261203222751-7fadfbe43f6c
-	github.com/CurtisD4q/pmin-lookout v0.0.0-20261203004446-cba9a698028f
-	github.com/CurtisD4q/pmin-netfilter v0.0.0-20261203004500-516f6ac7ea67
-	github.com/CurtisD4q/pmin-serial v0.0.0-20261202235845-3a2c9b2cabba
-	github.com/CurtisD4q/pmin-tools v0.0.0-20261203003435-d15cfbc30465
-	github.com/CurtisD4q/pmin-warden v0.0.0-20261203004507-10a4f4499c9d
-	github.com/CurtisD4q/pmin-wrap/v2 v2.0.1-0.20261203004536-5e13d808e2e2
+	github.com/CurtisD4q/min-base v0.0.0-20261204184524-f123127ca96a
+	github.com/CurtisD4q/min-bridge v0.0.0-20261204192216-1037d280b062
+	github.com/CurtisD4q/min-conduit v0.0.0-20261204191742-bb1329f4f7c0
+	github.com/CurtisD4q/min-kit v0.0.0-20261204190123-9bada67f90de
+	github.com/CurtisD4q/min-lookout v0.0.0-20261204192220-215bed409fe6
+	github.com/CurtisD4q/min-netfilter v0.0.0-20261204191804-60e528a2ab74
+	github.com/CurtisD4q/min-serial v0.0.0-20261204191810-f641f8bd7017
+	github.com/CurtisD4q/min-tools v0.0.0-20261204190345-9cc13aa2449f
+	github.com/CurtisD4q/min-warden v0.0.0-20261204192246-1638ba199dbc
+	github.com/CurtisD4q/min-wrap/v2 v2.0.1-0.20261204191544-38c460c2071b
 )
 
 require (
-	github.com/CurtisD4q/pmin-contracts v0.0.0-20261203004333-34bdfc9e7a6d // indirect
-	github.com/CurtisD4q/pmin-sys v0.0.0-20261202235757-05ef81c765c0 // indirect
+	github.com/CurtisD4q/min-contracts v0.0.0-20261204190536-d35a013281ee // indirect
+	github.com/CurtisD4q/min-sys v0.0.0-20261204185653-208e2b03d251 // indirect
 )

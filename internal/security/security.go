@@ -6,17 +6,17 @@ package security
 
 import (
 	"fmt"
-	txt "github.com/CurtisD4q/pmin-base/text"
+	txt "github.com/CurtisD4q/min-base/text"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	conduit "github.com/CurtisD4q/pmin-conduit"
-	lookout "github.com/CurtisD4q/pmin-lookout"
-	"github.com/CurtisD4q/pmin-tools/action"
-	"github.com/CurtisD4q/pmin-tools/words"
+	conduit "github.com/CurtisD4q/min-conduit"
+	lookout "github.com/CurtisD4q/min-lookout"
+	"github.com/CurtisD4q/min-tools/action"
+	"github.com/CurtisD4q/min-tools/words"
 )
 
 const probeTimeout = 20 * time.Second

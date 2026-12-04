@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CurtisD4q/pmin-kit"
-	"github.com/CurtisD4q/pmin-kit/runner"
+	"github.com/CurtisD4q/min-kit"
+	"github.com/CurtisD4q/min-kit/runner"
 
 	"github.com/CurtisD4q/cairn/internal/store"
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 // Version is cairn's version.

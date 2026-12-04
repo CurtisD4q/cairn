@@ -2,12 +2,12 @@ package tools
 
 import (
 	"fmt"
-	txt "github.com/CurtisD4q/pmin-base/text"
+	txt "github.com/CurtisD4q/min-base/text"
 	"regexp"
 	"strings"
 	"time"
 
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 // Traceroute shows the path to a host.

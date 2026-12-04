@@ -4,7 +4,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/CurtisD4q/pmin-kit"
+	"github.com/CurtisD4q/min-kit"
 )
 
 // caseScreen is where the case is edited: its targets, the scope, notes, and

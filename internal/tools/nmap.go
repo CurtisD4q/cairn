@@ -2,11 +2,11 @@ package tools
 
 import (
 	"fmt"
-	txt "github.com/CurtisD4q/pmin-base/text"
+	txt "github.com/CurtisD4q/min-base/text"
 	"strings"
 	"time"
 
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 // Nmap finds which ports are open on a host or a network.

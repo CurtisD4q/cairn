@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CurtisD4q/pmin-tools/run"
+	"github.com/CurtisD4q/min-tools/run"
 )
 
 func script(t *testing.T, path, body string) {

@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/CurtisD4q/pmin-tools/audit"
+	"github.com/CurtisD4q/min-tools/audit"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -231,7 +231,7 @@ func (s *Store) LogPath(name string) (string, error) {
 }
 
 // Verify checks that a case's audit log has not been changed since it was
-// written (see pmin-tools/audit.Verify, and its limits).
+// written (see min-tools/audit.Verify, and its limits).
 func (s *Store) Verify(name string) (audit.Check, error) {
 	p, err := s.LogPath(name)
 	if err != nil {

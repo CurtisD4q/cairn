@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CurtisD4q/pmin-base/values"
+	"github.com/CurtisD4q/min-base/values"
 )
 
 func fixture(t *testing.T, name string) string {

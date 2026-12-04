@@ -14,7 +14,7 @@
 
 (ert-deftest cairn-environment ()
   (let ((cairn-key-profile "vim") (cairn-home "/tmp/c"))
-    (should (member "MINT_KEYS=vim" (cairn--environment)))
+    (should (member "MIN_KEYS=vim" (cairn--environment)))
     (should (member "CAIRN_HOME=/tmp/c" (cairn--environment))))
   (let ((cairn-home nil))
     (should-not (cl-some (lambda (e) (string-prefix-p "CAIRN_HOME" e)) (cairn--environment)))))
@@ -34,7 +34,7 @@
               ((symbol-function 'term-char-mode) #'ignore))
       (cairn))
     (should (equal seen (list "cairn" (executable-find "sh"))))
-    (should (member "MINT_KEYS=emacs" env))))
+    (should (member "MIN_KEYS=emacs" env))))
 
 (ert-deftest cairn-cases-directory ()
   (let ((cairn-home "/tmp/cairn-x"))

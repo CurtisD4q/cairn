@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	conduit "github.com/CurtisD4q/pmin-conduit"
-	lookout "github.com/CurtisD4q/pmin-lookout"
-	"github.com/CurtisD4q/pmin-tools/action"
-	"github.com/CurtisD4q/pmin-tools/run"
+	conduit "github.com/CurtisD4q/min-conduit"
+	lookout "github.com/CurtisD4q/min-lookout"
+	"github.com/CurtisD4q/min-tools/action"
+	"github.com/CurtisD4q/min-tools/run"
 )
 
 func judge(t *testing.T, id string, r action.Result) lookout.Finding {

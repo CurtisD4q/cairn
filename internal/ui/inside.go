@@ -11,13 +11,13 @@ import (
 	"sync"
 	"time"
 
-	mint "github.com/CurtisD4q/pmin-kit"
+	mint "github.com/CurtisD4q/min-kit"
 
-	"github.com/CurtisD4q/pmin-base/values"
-	"github.com/CurtisD4q/pmin-tools/action"
-	"github.com/CurtisD4q/pmin-tools/scope"
-	appkit "github.com/CurtisD4q/pmin-wrap/v2/appkit"
-	"github.com/CurtisD4q/pmin-wrap/v2/spec"
+	"github.com/CurtisD4q/min-base/values"
+	"github.com/CurtisD4q/min-tools/action"
+	"github.com/CurtisD4q/min-tools/scope"
+	appkit "github.com/CurtisD4q/min-wrap/v2/appkit"
+	"github.com/CurtisD4q/min-wrap/v2/spec"
 
 	"github.com/CurtisD4q/cairn/internal/store"
 )
