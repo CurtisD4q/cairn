@@ -30,7 +30,7 @@
   :type 'string)
 
 (defcustom cairn-key-profile "emacs"
-  "Keys cairn uses when it runs in a `term' buffer, set as MINT_KEYS.
+  "Keys cairn uses when it runs in a `term' buffer, set as MIN_KEYS.
 One of \"emacs\", \"vim\" or \"default\".  With mint.el installed, its own
 `mint-key-profile' applies instead."
   :type '(choice (const "emacs") (const "vim") (const "default")))
@@ -52,7 +52,7 @@ Set as CAIRN_HOME for the programs Emacs starts."
   "Environment entries Emacs gives cairn."
   (delq nil
         (list (and cairn-home (format "CAIRN_HOME=%s" (expand-file-name cairn-home)))
-              (format "MINT_KEYS=%s" cairn-key-profile)
+              (format "MIN_KEYS=%s" cairn-key-profile)
               "TERM=xterm-256color"
               "COLORTERM=truecolor")))
 

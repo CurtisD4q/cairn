@@ -34,7 +34,7 @@ func (a *App) guide() *mint.Screen {
 		rows = append(rows, mint.Note(k[0]+strings.Repeat(" ", max(2, 16-utf8.RuneCountInString(k[0])))+k[1]))
 	}
 	rows = append(rows, mint.Spacer())
-	rows = append(rows, text(mint.StyleCaption, "Set MINT_KEYS=emacs or vim for those key styles.")...)
+	rows = append(rows, text(mint.StyleCaption, "Set MIN_KEYS=emacs or vim for those key styles.")...)
 	return &mint.Screen{Icon: "?", Title: "Guide", Hints: " ↑↓ scroll   b back   q quit ", Sections: []mint.Section{{Rows: rows}}}
 }
 

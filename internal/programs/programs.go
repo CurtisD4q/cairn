@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/CurtisD4q/min-base/util"
 	"github.com/CurtisD4q/min-tools/action"
 	gen "github.com/CurtisD4q/min-wrap/v2/gen"
 	"github.com/CurtisD4q/min-wrap/v2/spec"
@@ -68,16 +69,16 @@ func (p Program) Label() string {
 var Groups = []string{"Answer once", "Observe over time", "Act on targets", "Make something",
 	"Change things", "Manage a collection", "Run other things", "Anything else"}
 
-// Dirs are the folders searched: $MINT_APP_DIRS (separated by ":") when it
+// Dirs are the folders searched: $MIN_APP_DIRS (separated by ":") when it
 // is set; otherwise where mint-wr and mint-g put apps, and the apps
-// folder of a mint-wrap checkout named by $MINT_INTERFACES_DIR.
+// folder of a mint-wrap checkout named by $MIN_INTERFACES_DIR.
 func Dirs() []string {
-	if v := os.Getenv("MINT_APP_DIRS"); v != "" {
+	if v := util.Getenv("MIN_APP_DIRS"); v != "" {
 		return filepath.SplitList(v)
 	}
 	home, _ := os.UserHomeDir()
 	dirs := []string{filepath.Join(home, ".local", "bin", "mint-interfaces"), filepath.Join(home, ".local", "bin"), "/usr/local/bin"}
-	if mi := os.Getenv("MINT_INTERFACES_DIR"); mi != "" {
+	if mi := util.Getenv("MIN_INTERFACES_DIR"); mi != "" {
 		dirs = append(dirs, filepath.Join(mi, "apps"))
 	}
 	return dirs
@@ -174,10 +175,10 @@ func Kept(dir, source string) []Program {
 }
 
 // WrapperDir is where mint-wr keeps Your programs:
-// $MINT_WRAPPER_HOME/programs, else mint-wrapper/programs in
+// $MIN_WRAPPER_HOME/programs, else mint-wrapper/programs in
 // $XDG_DATA_HOME (~/.local/share).
 func WrapperDir() string {
-	if d := os.Getenv("MINT_WRAPPER_HOME"); d != "" {
+	if d := util.Getenv("MIN_WRAPPER_HOME"); d != "" {
 		return filepath.Join(d, "programs")
 	}
 	base := os.Getenv("XDG_DATA_HOME")

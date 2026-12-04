@@ -82,7 +82,7 @@ The tools, checks and log hunts are written for Linux. There are macOS builds, b
 - **Audit log.** Commands run from inside these screens, and refusals, go in the case's audit log. Every run is written to the file before it starts and again with how it ended, tied together; the log shows one line for each. If the log cannot be written, the run is not started. A run that was cut off shows as "started; no result was recorded". Each line carries the hash of the line before it: `cairn audit verify` says whether the log has been changed since it was written and where, and `cairn audit head` prints its line count and last hash to keep somewhere else, which is what shows lines cut off the end.
 - Settings typed into a program stay while cairn runs, so it opens as you left it; secrets typed into one are wiped when cairn closes.
 
-cairn looks for Mint programs in `~/.local/bin/mint-interfaces`, `~/.local/bin`, `/usr/local/bin` and, when `MINT_INTERFACES_DIR` is set, that checkout's `apps` folder; set `MINT_APP_DIRS` to a `:`-separated list of folders to look there instead. Only executable files whose names end in `-mint` are asked what they are. An app built with `mint-g --build` carries no description cairn can read, so it opens on its own. cairn does not check its targets or see what it runs; it logs only that the app was opened, as *handed over (not checked)*. Inside tmux, kitty or WezTerm such an app can instead open **beside cairn**, in a pane of its own; that is logged as *opened beside cairn*, and cairn does not see it end.
+cairn looks for Mint programs in `~/.local/bin/mint-interfaces`, `~/.local/bin`, `/usr/local/bin` and, when `MIN_INTERFACES_DIR` is set, that checkout's `apps` folder; set `MIN_APP_DIRS` to a `:`-separated list of folders to look there instead. Only executable files whose names end in `-mint` are asked what they are. An app built with `mint-g --build` carries no description cairn can read, so it opens on its own. cairn does not check its targets or see what it runs; it logs only that the app was opened, as *handed over (not checked)*. Inside tmux, kitty or WezTerm such an app can instead open **beside cairn**, in a pane of its own; that is logged as *opened beside cairn*, and cairn does not see it end.
 
 ## Install
 
@@ -121,7 +121,7 @@ cairn opens on a menu of its pages: Workbench, Case, Programs, What's wrong, Thr
 
 ![The workbench after some runs: the case, the tools grouped by what they do, and recent runs](screenshots/workbench.png)
 
-Keys: arrows move, Enter opens or changes, Tab (or `1`–`3` on many screens) moves between panes, `/` filters a list, `m` opens the list of pages (Enter opens one), `,` and `.` step through the pages you have open, `?` lists every key (the footer shows the case and messages, not keys; the Guide has the full list too), `b` goes back, `q` quits; the mouse works. A scope-checked tool asks before it runs, showing the exact command. Pages stay open as you move between them, and cairn starts on the page you were last on. `MINT_KEYS=emacs` or `vim` adds those key styles. Colours follow the Mint theme screen, or `MINT_PALETTE`.
+Keys: arrows move, Enter opens or changes, Tab (or `1`–`3` on many screens) moves between panes, `/` filters a list, `m` opens the list of pages (Enter opens one), `,` and `.` step through the pages you have open, `?` lists every key (the footer shows the case and messages, not keys; the Guide has the full list too), `b` goes back, `q` quits; the mouse works. A scope-checked tool asks before it runs, showing the exact command. Pages stay open as you move between them, and cairn starts on the page you were last on. `MIN_KEYS=emacs` or `vim` adds those key styles. Colours follow the Mint theme screen, or `MIN_PALETTE`.
 
 ## In Emacs
 
@@ -164,7 +164,7 @@ ufw, systemd actions and a live ssh server were not available on the machine cai
 
 Built in: every option explained in plain words, the exact command always on screen, state always written out (never colour alone), consistent screens, keyboard and mouse, Emacs and vim key styles, and fallbacks for terminals without colour or Unicode.
 
-Not yet done: it has **not been tested with a screen reader or braille display**, and has **not been tested with people who have learning disabilities**. A full-screen terminal interface that redraws in place is hard for screen readers; a plain, append-only mode is the planned answer. Two first steps exist: `MINT_ACCESSIBLE=1 cairn` puts the terminal's own cursor on the selected row and stops the screen changing on pointer movement, and `cairn --screen NAME --text` prints a page as plain text. Treat the above as groundwork, not a claim.
+Not yet done: it has **not been tested with a screen reader or braille display**, and has **not been tested with people who have learning disabilities**. A full-screen terminal interface that redraws in place is hard for screen readers; a plain, append-only mode is the planned answer. Two first steps exist: `MIN_ACCESSIBLE=1 cairn` puts the terminal's own cursor on the selected row and stops the screen changing on pointer movement, and `cairn --screen NAME --text` prints a page as plain text. Treat the above as groundwork, not a claim.
 
 ## Development
 
