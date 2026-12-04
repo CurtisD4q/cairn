@@ -1,10 +1,11 @@
 // Package programs finds the Mint programs on this computer, so cairn can
 // list them in groups and open them: standalone copies made by
-// mint-wr (nmap-mint), the programs mint-wr and cairn keep, and
-// apps built with mint-g.
+// min-wr (nmap-min), the programs min-wr and cairn keep, and
+// apps built with min-g.
 //
-// A Mint app is an executable whose name ends in "-mint" (nmap-mint,
-// tcpdump-mint) and that describes itself when run with --mint-info. Only
+// A Mint app is an executable whose name ends in "-min" (nmap-min,
+// tcpdump-min), or "-mint" for one built before the rename to min, and
+// that describes itself when run with --mint-info. Only
 // such files, in the folders below, are ever asked: cairn does not run
 // arbitrary programs to find out what they are.
 package programs
@@ -35,12 +36,12 @@ type Item struct {
 // Program is one Mint app.
 type Program struct {
 	Path string `json:"-"`
-	Name string `json:"-"` // the file's name: nmap-mint
+	Name string `json:"-"` // the file's name: nmap-min
 	// Spec is the program's description, when cairn can open it inside
 	// itself: a standalone copy carries one, and kept programs are one.
-	// An app built with mint-g has none and opens on its own.
+	// An app built with min-g has none and opens on its own.
 	Spec *spec.ToolSpec `json:"-"`
-	// Source says where it was found: "copy", "mint-wr", "cairn" or
+	// Source says where it was found: "copy", "min-wr", "cairn" or
 	// "app".
 	Source  string   `json:"-"`
 	Title   string   `json:"title"`
@@ -59,33 +60,34 @@ func (p Program) Label() string {
 		t = strings.Join(f[1:], " ")
 	}
 	if t == "" {
-		t = strings.TrimSuffix(p.Name, "-mint")
+		t = appName(p.Name)
 	}
 	return t
 }
 
-// Groups is the order groups are shown in: the order mint-wr uses for
+// Groups is the order groups are shown in: the order min-wr uses for
 // its archetypes. Apps that name no group go under "Anything else".
 var Groups = []string{"Answer once", "Observe over time", "Act on targets", "Make something",
 	"Change things", "Manage a collection", "Run other things", "Anything else"}
 
 // Dirs are the folders searched: $MIN_APP_DIRS (separated by ":") when it
-// is set; otherwise where mint-wr and mint-g put apps, and the apps
-// folder of a mint-wrap checkout named by $MIN_INTERFACES_DIR.
+// is set; otherwise where min-wr and min-g put apps, and the apps
+// folder of a min-wrap checkout named by $MIN_INTERFACES_DIR.
 func Dirs() []string {
 	if v := util.Getenv("MIN_APP_DIRS"); v != "" {
 		return filepath.SplitList(v)
 	}
 	home, _ := os.UserHomeDir()
-	dirs := []string{filepath.Join(home, ".local", "bin", "mint-interfaces"), filepath.Join(home, ".local", "bin"), "/usr/local/bin"}
+	dirs := []string{filepath.Join(home, ".local", "bin", "min-interfaces"), filepath.Join(home, ".local", "bin", "mint-interfaces"), filepath.Join(home, ".local", "bin"), "/usr/local/bin"}
 	if mi := util.Getenv("MIN_INTERFACES_DIR"); mi != "" {
 		dirs = append(dirs, filepath.Join(mi, "apps"))
 	}
 	return dirs
 }
 
-// candidates are the "-mint" executables in each folder and in its
-// subfolders one level down (apps/nmap/nmap-mint), first folder first.
+// candidates are the "-min" executables (and "-mint" ones, from before the
+// rename) in each folder and in its subfolders one level down
+// (apps/nmap/nmap-min), first folder first.
 func candidates(dirs []string) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -102,7 +104,7 @@ func candidates(dirs []string) []string {
 		out = append(out, p)
 	}
 	for _, d := range dirs {
-		for _, pattern := range []string{filepath.Join(d, "*-mint"), filepath.Join(d, "*", "*-mint")} {
+		for _, pattern := range []string{filepath.Join(d, "*-min"), filepath.Join(d, "*", "*-min"), filepath.Join(d, "*-mint"), filepath.Join(d, "*", "*-mint")} {
 			ms, _ := filepath.Glob(pattern)
 			sort.Strings(ms)
 			for _, m := range ms {
@@ -155,7 +157,7 @@ func Find(ctx context.Context, exec action.Executor, dirs []string) []Program {
 	return ps
 }
 
-// Kept reads the program descriptions kept as JSON in dir (mint-wr's
+// Kept reads the program descriptions kept as JSON in dir (min-wr's
 // Your programs, or cairn's own), labelled with source.
 func Kept(dir, source string) []Program {
 	paths, _ := filepath.Glob(filepath.Join(dir, "*.json"))
@@ -174,9 +176,10 @@ func Kept(dir, source string) []Program {
 	return out
 }
 
-// WrapperDir is where mint-wr keeps Your programs:
-// $MIN_WRAPPER_HOME/programs, else mint-wrapper/programs in
-// $XDG_DATA_HOME (~/.local/share).
+// WrapperDir is where min-wr keeps Your programs:
+// $MIN_WRAPPER_HOME/programs, else min-wrapper/programs in
+// $XDG_DATA_HOME (~/.local/share). The folder from before the rename to
+// min, mint-wrapper, is used while it is the only one.
 func WrapperDir() string {
 	if d := util.Getenv("MIN_WRAPPER_HOME"); d != "" {
 		return filepath.Join(d, "programs")
@@ -186,7 +189,8 @@ func WrapperDir() string {
 		home, _ := os.UserHomeDir()
 		base = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(base, "mint-wrapper", "programs")
+	dir := util.PreferNew(filepath.Join(base, "min-wrapper"), filepath.Join(base, "mint-wrapper"))
+	return filepath.Join(dir, "programs")
 }
 
 // Merge puts lists together, one entry per program: an earlier list wins,
@@ -212,12 +216,12 @@ func Merge(lists ...[]Program) []Program {
 	return out
 }
 
-// programKey is the program a Mint program is for: nmap for nmap-mint.
+// programKey is the program a Mint program is for: nmap for nmap-min.
 func programKey(p Program) string {
 	if p.Spec != nil && p.Spec.Name != "" {
 		return p.Spec.Name
 	}
-	return strings.TrimSuffix(p.Name, "-mint")
+	return appName(p.Name)
 }
 
 // Group is one heading and its apps.
@@ -254,4 +258,13 @@ func ByGroup(ps []Program) []Group {
 	}
 	sort.SliceStable(gs, func(i, j int) bool { return rank(gs[i].Name) < rank(gs[j].Name) })
 	return gs
+}
+
+// appName is an app's file name without its "-min" (or older "-mint")
+// ending: nmap-min and nmap-mint are both nmap.
+func appName(file string) string {
+	if t, ok := strings.CutSuffix(file, "-mint"); ok {
+		return t
+	}
+	return strings.TrimSuffix(file, "-min")
 }
