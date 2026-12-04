@@ -169,7 +169,7 @@ Not yet done: it has **not been tested with a screen reader or braille display**
 ## Development
 
 ```
-go work init . ../pmin-kit   # to build against a local checkout; go.work is git-ignored
+go work init . ../min-kit    # to build against a local checkout; go.work is git-ignored
 go vet ./... && go test ./...
 emacs --batch -L emacs -l emacs/cairn-tests.el -f ert-run-tests-batch-and-exit
 ```
