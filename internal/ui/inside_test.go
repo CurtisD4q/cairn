@@ -4,7 +4,6 @@ import (
 	"errors"
 	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/tools"
-	"github.com/CurtisD4q/min-tools/scope"
 	"os"
 	"strings"
 	"testing"
@@ -135,7 +134,7 @@ func TestAToolRunIsWrittenDownBeforeItStarts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.launch(in, scope.Verdict{}); err != nil {
+	if err := s.launch(in); err != nil {
 		t.Fatal(err)
 	}
 	name, _, _, _, _ := a.snapshot()
@@ -155,7 +154,7 @@ func TestAToolRunIsWrittenDownBeforeItStarts(t *testing.T) {
 	os.Remove(log)
 	os.Mkdir(log, 0o700)
 	s2 := &session{a: a, t: tools.Ss(), opts: tools.Ss().Defaults()}
-	if err := s2.launch(in, scope.Verdict{}); err == nil || s2.job != nil {
+	if err := s2.launch(in); err == nil || s2.job != nil {
 		t.Fatal("a run started with no line in the log")
 	}
 }

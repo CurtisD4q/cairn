@@ -98,7 +98,7 @@ The command runs as it would without cairn, in your terminal, after going throug
 - **Scope.** A program cairn knows reaches other machines is held to the same rules as in *Programs*. Any other program is held to the machines its command names, and runs if it names none.
 - **The log.** The run is written to the case's audit log before it starts, and again with how it ended. Secrets on the command line are masked.
 - **The network guard** confines the command and everything it starts to the scope (see below). `--override` turns it off for that run, since going outside is what you asked for.
-- **Evidence.** What the command prints is kept in the case (up to 100 MB a run), and its SHA-256 goes in the log line and the report. The log's chain vouches for the hash, and the hash for the file.
+- **Evidence.** What the command prints is kept in the case (up to 100 MB a run), and its SHA-256 goes in the log line and the report. The log's chain vouches for the hash, and the hash for the file: `cairn audit verify` checks both.
 - **Refused** commands exit with status 3 and nothing is run. Otherwise `cairn run` exits as the command did.
 - `--override` lets you go ahead outside the scope after typing the target at the terminal; the log says you did. `--quiet` leaves out cairn's own line at the end.
 
@@ -115,9 +115,9 @@ It needs no root, no firewall rules and no other program: cairn starts the comma
 
 What to know:
 
-- Under the guard a command cannot gain privileges, so `sudo` and setuid programs inside it fail. To scan as root, run cairn itself as root.
+- Under the guard a command cannot gain privileges, so `sudo` inside it fails. A program installed with privileges of its own (setuid, or file capabilities, as `ping` often is) is run without the guard, and the log says so. To scan as root, run cairn itself as root.
 - A name is allowed by the addresses cairn finds for it. A site that answers with different addresses each time may be blocked on some of them; add its network to the scope.
-- Raw link-layer sockets (nmap's ARP scan as root on a local network) carry no address the guard can read, so they are refused; use `--send-ip`.
+- Link-layer (packet) sockets cannot be opened under the guard, since frames written to one carry no address it could read. That affects nmap's ARP scan as root on a local network; use `--send-ip`.
 - Programs opened inside cairn (*Programs*) are not under the guard yet: their command lines are checked, and the log says the guard was off.
 - It is a guard against mistakes, not against a hostile program: a program written to race the check could get a connection past it.
 

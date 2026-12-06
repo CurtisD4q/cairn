@@ -69,12 +69,16 @@ func TestRunGoesThroughTheGateAndKeepsTheOutput(t *testing.T) {
 	if info, _ := os.Stat(filepath.Dir(path)); info.Mode().Perm() != 0o700 {
 		t.Errorf("folder mode %v", info.Mode().Perm())
 	}
-	if ok, err := store.CheckEvidence(path, es[1].SHA256); !ok || err != nil {
-		t.Errorf("hash does not match: %v", err)
+	if n, bad, err := st.VerifyEvidence("acme"); n != 1 || len(bad) != 0 || err != nil {
+		t.Errorf("saved output does not match: %d %v %v", n, bad, err)
 	}
 	os.WriteFile(path, append(b, 'x'), 0o600)
-	if ok, _ := store.CheckEvidence(path, es[1].SHA256); ok {
-		t.Error("a changed file still matched")
+	if _, bad, _ := st.VerifyEvidence("acme"); len(bad) != 1 || !strings.Contains(bad[0], "changed") {
+		t.Errorf("a changed file still matched: %v", bad)
+	}
+	os.Remove(path)
+	if _, bad, _ := st.VerifyEvidence("acme"); len(bad) != 1 || !strings.Contains(bad[0], "missing") {
+		t.Errorf("a missing file was not reported: %v", bad)
 	}
 	if c, _ := st.Verify("acme"); !c.OK() {
 		t.Errorf("the log's chain is broken: %v", c)

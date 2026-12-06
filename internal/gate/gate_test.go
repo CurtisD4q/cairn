@@ -36,6 +36,12 @@ func TestTargetsInACommand(t *testing.T) {
 	os.WriteFile(local, nil, 0o600)
 	list := filepath.Join(dir, "targets")
 	os.WriteFile(list, []byte("10.0.0.5 # the web server\nexample.lab.test\n192.168.1.*\n"), 0o600)
+	// A file in the working folder named like an address.
+	back, _ := os.Getwd()
+	os.Chdir(dir)
+	defer os.Chdir(back)
+	addrFile := "10.9.9.9"
+	os.WriteFile(addrFile, nil, 0o600)
 	bad := filepath.Join(dir, "bad")
 	os.WriteFile(bad, []byte("10.0.0.5\n10.0.0.300\n"), 0o600)
 	for _, c := range []struct {
@@ -49,6 +55,8 @@ func TestTargetsInACommand(t *testing.T) {
 		{[]string{"rsync", "-a", local, "backup@10.1.2.3:/srv/"}, "ip:10.1.2.3"},
 		{[]string{"nmap", "--exclude=10.0.0.9", "10.0.0.5"}, "ip:10.0.0.9 ip:10.0.0.5"},
 		{[]string{"tar", "-cf", local}, ""},
+		// A file can stand in for a name, never for an address.
+		{[]string{"nmap", addrFile}, "ip:10.9.9.9"},
 		// The forms that used to pass unseen.
 		{[]string{"nmap", "-iL", list}, "ip:10.0.0.5 domain:example.lab.test span:192.168.1.0-192.168.1.255"},
 		{[]string{"nmap", "-iL", bad}, "ip:10.0.0.5 unknown:10.0.0.300"},
@@ -198,6 +206,15 @@ func TestSecretsStayOutOfTheLog(t *testing.T) {
 		if got := strings.Join(Mask(strings.Fields(c.in), flags), " "); got != c.want {
 			t.Errorf("%q: got %q", c.in, got)
 		}
+	}
+	// -u is curl's user:password. In another program it may be a target,
+	// which must stay readable and be judged.
+	if got := strings.Join(Mask([]string{"nuclei", "-u", "evil.example:443"}, nil), " "); got != "nuclei -u evil.example:443" {
+		t.Errorf("%q", got)
+	}
+	nl := &log{rules: []string{"10.0.0.0/24"}}
+	if _, err := nl.gate().Begin(Request{Tool: "nuclei", Argv: []string{"nuclei", "-u", "evil.example:443", "-u", "10.0.0.5"}, Network: true}); err == nil {
+		t.Error("a target after -u was passed over")
 	}
 	got := Mask([]string{"curl", "-H", "Authorization: Bearer abc", "http://10.0.0.5/"}, nil)
 	if got[2] != "Authorization: ••••••" {

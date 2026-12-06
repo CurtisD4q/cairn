@@ -7,5 +7,7 @@ func Supported() (bool, string) {
 	return false, "the guard needs Linux on a 64-bit Intel or ARM processor"
 }
 
+func privileged(string) bool { return false }
+
 // Main is the guard's own modes; there are none here.
 func Main([]string) int { return 2 }

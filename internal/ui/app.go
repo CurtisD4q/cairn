@@ -254,8 +254,10 @@ func (a *App) record(e store.Entry) error {
 		return err
 	}
 	a.mu.Lock()
+	// Shown at once; the next read checks the file again, in case another
+	// cairn (cairn run) wrote a line between this one and the last read.
 	a.ents = append(a.ents, e)
-	a.seen = a.logSize(name)
+	a.seen = -1
 	a.mu.Unlock()
 	return nil
 }

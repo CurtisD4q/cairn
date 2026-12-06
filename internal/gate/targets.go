@@ -133,10 +133,15 @@ func Targets(argv []string) Found {
 		if cand == "" || seen[cand] {
 			continue
 		}
-		if _, err := os.Stat(cand); err == nil {
-			continue
-		}
 		t, known := one(cand)
+		// A word that could be a name is a file if there is one called
+		// that here (notes.txt). An address is an address whatever files
+		// there are.
+		if !known || (!t.span() && t.Value.Kind == values.Domain) {
+			if _, err := os.Stat(cand); err == nil {
+				continue
+			}
+		}
 		switch {
 		case known:
 			add(t)

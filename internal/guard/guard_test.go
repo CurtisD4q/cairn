@@ -130,3 +130,40 @@ func TestTheFilterIsWellFormed(t *testing.T) {
 		t.Error("the program does not end in a return")
 	}
 }
+
+// A link-layer socket cannot be made under the guard: frames written to
+// one carry no address to judge.
+func TestNoLinkLayerSockets(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is not installed")
+	}
+	text, _, _ := guarded(t, Policy{}, "python3", "-c", `
+import socket
+try:
+    socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+    print("made")
+except OSError as e:
+    print("refused", e.errno)
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); print("ordinary ok")
+`)
+	if !strings.Contains(text, "refused 1") || !strings.Contains(text, "ordinary ok") {
+		t.Errorf("%s", text)
+	}
+}
+
+// A program installed with privileges of its own is not put under the
+// guard, which would take them away and break it.
+func TestAPrivilegedProgramIsNotWrapped(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root loses nothing under the guard")
+	}
+	dir := t.TempDir()
+	prog := dir + "/tool"
+	os.WriteFile(prog, []byte("#!/bin/sh\n"), 0o755)
+	if err := os.Chmod(prog, 0o755|os.ModeSetuid); err != nil {
+		t.Skip(err)
+	}
+	if _, _, ok, why := Wrap(os.Args[0], []string{prog}, Policy{}); ok || !strings.Contains(why, "privileges of its own") {
+		t.Errorf("ok=%v why=%q", ok, why)
+	}
+}

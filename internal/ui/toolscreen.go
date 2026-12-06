@@ -60,9 +60,7 @@ type session struct {
 	opts   map[string]string
 
 	job      *runner.Job
-	argv     []string
 	in       tools.Input
-	verdict  scope.Verdict
 	override bool
 	fin      bool
 	ran      bool
@@ -433,7 +431,7 @@ func (s *session) start(c *mint.Ctx) {
 		}
 	}
 	s.hops, s.prior, s.blocked = 0, nil, nil
-	if err := s.launch(in, v); err != nil {
+	if err := s.launch(in); err != nil {
 		var refused *gate.Refusal
 		if errors.As(err, &refused) {
 			c.ToastError(s.t.Title + " was not started: " + refused.Reason + ".")
@@ -449,7 +447,7 @@ func (s *session) start(c *mint.Ctx) {
 // the scope again and writes the line that says the run is about to
 // start: a run outside the scope that the person did not agree to, or one
 // cairn cannot write down, is not started.
-func (s *session) launch(in tools.Input, v scope.Verdict) error {
+func (s *session) launch(in tools.Input) error {
 	argv := s.t.Argv(in)
 	req := gate.Request{Tool: s.t.ID, Argv: argv, Override: s.override, Unchecked: !(s.t.Active && s.t.Needs())}
 	if s.t.Needs() {
@@ -461,7 +459,7 @@ func (s *session) launch(in tools.Input, v scope.Verdict) error {
 		return err
 	}
 	s.run = run
-	s.in, s.argv, s.verdict = in, argv, v
+	s.in = in
 	s.fin, s.ran, s.lastSec = false, false, 0
 	// A run that was judged is held to the scope at the network too: the
 	// guard watches where it connects, whatever its command line said.
@@ -583,7 +581,7 @@ func (s *session) follow() bool {
 	in.Opts = s.in.Opts
 	s.override = false
 	hops := s.hops
-	if err := s.launch(in, s.a.gate().Judge(in.Target)); err != nil {
+	if err := s.launch(in); err != nil {
 		why := "the audit log could not be written"
 		var refused *gate.Refusal
 		if errors.As(err, &refused) {

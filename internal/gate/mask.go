@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -16,8 +17,12 @@ var (
 	userInfo = regexp.MustCompile(`^([a-zA-Z][a-zA-Z0-9+.-]*://[^/:@\s]+:)[^@/\s]+@`)
 	// secretHeader is a request header that carries a credential.
 	secretHeader = regexp.MustCompile(`(?i)^((proxy-)?authorization|cookie|x-api-key|x-auth-token)\s*:`)
-	// userFlags take user:password.
-	userFlags = map[string]bool{"-u": true, "--user": true, "--proxy-user": true, "-U": true}
+	// userFlags take user:password, in the programs that have them.
+	// Elsewhere -u is often a target (nuclei -u host:port), which must be
+	// read, not masked.
+	userFlags = map[string]map[string]bool{
+		"curl": {"-u": true, "--user": true, "--proxy-user": true, "-U": true},
+	}
 )
 
 // Mask returns argv as it may be written to the log: values that are
@@ -37,6 +42,10 @@ func Mask(argv []string, secretFlags []string) []string {
 		return false
 	}
 	out := make([]string, len(argv))
+	var users map[string]bool
+	if len(argv) > 0 {
+		users = userFlags[filepath.Base(argv[0])]
+	}
 	hide, user := false, false
 	for i, a := range argv {
 		switch {
@@ -48,21 +57,21 @@ func Mask(argv []string, secretFlags []string) []string {
 			out[i], user = maskAfterColon(a), false
 		case isSecret(a):
 			out[i], hide = a, true
-		case userFlags[a]:
+		case users[a]:
 			out[i], user = a, true
 		default:
-			out[i] = maskWord(a, isSecret)
+			out[i] = maskWord(a, isSecret, users)
 		}
 	}
 	return out
 }
 
-func maskWord(a string, isSecret func(string) bool) string {
+func maskWord(a string, isSecret func(string) bool, users map[string]bool) string {
 	if flag, _, ok := strings.Cut(a, "="); ok && strings.HasPrefix(a, "-") {
 		if isSecret(flag) {
 			return flag + "=" + masked
 		}
-		if userFlags[flag] {
+		if users[flag] {
 			return flag + "=" + maskAfterColon(a[len(flag)+1:])
 		}
 	}

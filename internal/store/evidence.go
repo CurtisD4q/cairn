@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"hash"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -102,13 +103,42 @@ func (e *Evidence) Close() (path, sum string, err error) {
 	return e.final, hex.EncodeToString(e.h.Sum(nil)), nil
 }
 
-// CheckEvidence reports whether a saved output still has the hash the log
-// holds for it.
-func CheckEvidence(path, sum string) (bool, error) {
-	b, err := os.ReadFile(path)
+// VerifyEvidence checks every saved output of a case against the hash
+// its log line holds. It returns how many were checked, and one line for
+// each that is missing or no longer matches.
+func (s *Store) VerifyEvidence(name string) (checked int, bad []string, err error) {
+	es, err := s.Entries(name)
+	if err != nil {
+		return 0, nil, err
+	}
+	dir := s.evidenceDir(name)
+	for _, e := range es {
+		if e.SHA256 == "" || e.Output == "" || e.Output != filepath.Base(e.Output) {
+			continue
+		}
+		checked++
+		ok, err := checkEvidence(filepath.Join(dir, e.Output), e.SHA256)
+		switch {
+		case err != nil:
+			bad = append(bad, e.Output+" is missing or cannot be read")
+		case !ok:
+			bad = append(bad, e.Output+" has been changed since it was written")
+		}
+	}
+	return checked, bad, nil
+}
+
+// checkEvidence reports whether a saved output still has the hash the log
+// holds for it. The file is hashed as it is read, not held in memory.
+func checkEvidence(path, sum string) (bool, error) {
+	f, err := os.Open(path)
 	if err != nil {
 		return false, err
 	}
-	got := sha256.Sum256(b)
-	return hex.EncodeToString(got[:]) == sum, nil
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return false, err
+	}
+	return hex.EncodeToString(h.Sum(nil)) == sum, nil
 }

@@ -63,6 +63,24 @@ func Main(args []string) int {
 	return supervise(args[1], args[3:])
 }
 
+// Privileged reports whether a program is installed with privileges of
+// its own (setuid, setgid or file capabilities, as ping often is). The
+// guard fixes a command's privileges, so such a program would lose what
+// it needs and fail; it is run without the guard, and the log says so.
+func privileged(path string) bool {
+	st, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	if st.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0 {
+		return os.Geteuid() != 0 // root loses nothing
+	}
+	if n, err := syscall.Getxattr(path, "security.capability", nil); err == nil && n > 0 {
+		return os.Geteuid() != 0
+	}
+	return false
+}
+
 // ── The filter ─────────────────────────────────────────────────────────
 
 // Values from the kernel's seccomp and BPF headers.
@@ -97,13 +115,16 @@ type sockFprog struct {
 
 // filter pauses connect, sendmsg, sendmmsg, and sendto when it names an
 // address, for the supervisor to judge. Everything else runs as usual,
-// except io_uring (a way to connect that the filter cannot see), which
+// except link-layer (packet) sockets, which cannot be made (frames
+// written to one carry no address a judge could read), io_uring (a way to connect that the filter cannot see), which
 // reports itself as unavailable so programs fall back, and calls made
 // through another architecture's table, which are refused.
 func filter() []sockFilter {
 	const (
 		offNr      = 0
 		offArch    = 4
+		offArg0Lo  = 16
+		afPacket   = 17
 		offArg4Lo  = 16 + 4*8
 		offArg4Hi  = offArg4Lo + 4
 		x32Marker  = 0x40000000
@@ -124,6 +145,12 @@ func filter() []sockFilter {
 		{sockFilter: sockFilter{code: bpfJeq, k: auditArch}, f: labelDeny},
 		{sockFilter: sockFilter{code: bpfLdWAbs, k: offNr}},
 		{sockFilter: sockFilter{code: bpfJge, k: x32Marker}, t: labelDeny},
+		// socket(AF_PACKET, …) is refused; any other socket goes on (the
+		// three instructions after the test are skipped).
+		{sockFilter: sockFilter{code: bpfJeq, k: nrSocket, jf: 3}},
+		{sockFilter: sockFilter{code: bpfLdWAbs, k: offArg0Lo}},
+		{sockFilter: sockFilter{code: bpfJeq, k: afPacket}, t: labelDeny},
+		{sockFilter: sockFilter{code: bpfLdWAbs, k: offNr}},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrConnect}, t: labelNotify},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrSendmsg}, t: labelNotify},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrSendmmsg}, t: labelNotify},

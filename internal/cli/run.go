@@ -136,7 +136,7 @@ func Run(st *store.Store, args []string, std Streams) int {
 	out, errw := std.Out, std.Err
 	ev, everr := st.Evidence(c.Name, run.ID)
 	if everr == nil {
-		out, errw = tee(std.Out, ev), tee(std.Err, ev)
+		out, errw = io.MultiWriter(std.Out, ev), io.MultiWriter(std.Err, ev)
 	}
 	// Held to the scope at the network too, whatever the command says.
 	o := gate.Outcome{Findings: gate.NotCounted}
@@ -212,9 +212,6 @@ func Run(st *store.Store, args []string, std Streams) int {
 	}
 	return o.Exit
 }
-
-// tee writes to the terminal first; what is kept never holds it up.
-func tee(term io.Writer, keep io.Writer) io.Writer { return io.MultiWriter(term, keep) }
 
 // askTerminal asks on the terminal itself, so the answer cannot come from
 // a pipe or a script.

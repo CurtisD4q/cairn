@@ -289,7 +289,7 @@ func fakeTool(bin string, args ...string) tools.Tool {
 
 func finishRun(t *testing.T, s *session) {
 	t.Helper()
-	if err := s.launch(s.in, s.verdict); err != nil {
+	if err := s.launch(s.in); err != nil {
 		t.Fatal(err)
 	}
 	s.job.Wait()
@@ -371,7 +371,7 @@ func TestTheGateRefusesWhatWasNotAgreed(t *testing.T) {
 	v, _ := values.Parse("10.9.9.9")
 	a.AddScope("10.0.0.0/24")
 	s := &session{a: a, t: tool, opts: tool.Defaults()}
-	err := s.launch(tools.Input{Target: v, Opts: tool.Defaults()}, scope.Verdict{Status: scope.InScope})
+	err := s.launch(tools.Input{Target: v, Opts: tool.Defaults()})
 	var refused *gate.Refusal
 	if !errors.As(err, &refused) || s.job != nil {
 		t.Fatalf("a run outside the scope started: %v", err)

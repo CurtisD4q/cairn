@@ -17,6 +17,7 @@ package guard
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 )
 
@@ -69,6 +70,9 @@ const (
 func Wrap(self string, argv []string, p Policy) (wrapped []string, report func() Report, ok bool, why string) {
 	if ok, why := Supported(); !ok {
 		return nil, nil, false, why
+	}
+	if path, err := exec.LookPath(argv[0]); err == nil && privileged(path) {
+		return nil, nil, false, argv[0] + " is installed with privileges of its own, which the guard would take away"
 	}
 	// The scratch files go in cairn's private temporary folder.
 	dir, err := os.MkdirTemp("", "guard-")

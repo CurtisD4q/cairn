@@ -59,6 +59,10 @@ func Main(p Program) {
 func serve(st *store.Store, p Program) int {
 	if _, cleanup, err := private.Temp(store.Dir()); err == nil {
 		defer cleanup()
+	} else {
+		// Not fatal, but not silent: scratch files will go to the
+		// system's shared temporary folder.
+		fmt.Fprintln(os.Stderr, "cairn: no private folder for scratch files could be made, so the system's is used:", err)
 	}
 	// cairn audit verify|head|path [CASE]: check that a case's log has not
 	// been changed, or print its head to keep somewhere else.
@@ -105,5 +109,25 @@ func auditCommand(st *store.Store, args []string) int {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
 		return 1
 	}
-	return audit.Run("cairn", path, args[:1], os.Stdout, os.Stderr)
+	code := audit.Run("cairn", path, args[:1], os.Stdout, os.Stderr)
+	if args[0] != "verify" || code != 0 {
+		return code
+	}
+	// The chain holds, so the hashes in it can be trusted: check each
+	// saved output against the hash its log line carries.
+	checked, bad, err := st.VerifyEvidence(name)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "cairn:", err)
+		return 1
+	}
+	for _, b := range bad {
+		fmt.Fprintln(os.Stdout, "Saved output", b)
+	}
+	if len(bad) > 0 {
+		return 1
+	}
+	if checked > 0 {
+		fmt.Fprintf(os.Stdout, "Saved outputs match their hashes: %d.\n", checked)
+	}
+	return 0
 }

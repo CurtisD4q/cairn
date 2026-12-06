@@ -50,7 +50,7 @@ func TestRedirectsAreFollowedOnlyInsideTheScope(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := s.launch(in, a.gate().Judge(in.Target)); err != nil {
+		if err := s.launch(in); err != nil {
 			t.Fatal(err)
 		}
 		deadline := time.Now().Add(20 * time.Second)
