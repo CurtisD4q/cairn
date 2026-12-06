@@ -1,9 +1,7 @@
 package ui
 
 import (
-	"context"
 	"errors"
-	"github.com/CurtisD4q/min-tools/action"
 	"os"
 	"regexp"
 	"strconv"
@@ -485,10 +483,6 @@ func TestCommandsRunDirectlyInEnglish(t *testing.T) {
 		t.Errorf("output is not forced to English, so the parsers would fail in other languages: %v", cmd.Env)
 	}
 }
-
-type execFunc func(context.Context, action.Pipeline) action.Result
-
-func (f execFunc) Run(ctx context.Context, p action.Pipeline) action.Result { return f(ctx, p) }
 
 // The standard menu is cairn's own job and nothing else.
 func TestHomeIsTheStandardMenu(t *testing.T) {

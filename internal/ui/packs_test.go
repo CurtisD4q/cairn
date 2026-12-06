@@ -15,6 +15,10 @@ import (
 	"github.com/CurtisD4q/cairn/internal/security"
 )
 
+type execFunc func(context.Context, action.Pipeline) action.Result
+
+func (f execFunc) Run(ctx context.Context, p action.Pipeline) action.Result { return f(ctx, p) }
+
 const packPages = "What's wrong,Threats,Health,Machines,Keys,Hardening,"
 
 func packScreens(a *App, h, w int) map[string]func() string {

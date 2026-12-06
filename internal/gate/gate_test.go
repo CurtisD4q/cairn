@@ -229,7 +229,11 @@ func TestSecretsStayOutOfTheLog(t *testing.T) {
 func TestAnUnknownProgramIsHeldToWhatItNames(t *testing.T) {
 	l := &log{rules: []string{"10.0.0.0/24", "*.lab.test"}}
 	// A script that is here is a file, not a machine.
-	t.Chdir(t.TempDir())
+	back, _ := os.Getwd()
+	if err := os.Chdir(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(back)
 	os.WriteFile("exploit.py", nil, 0o600)
 	for _, c := range []struct {
 		argv []string

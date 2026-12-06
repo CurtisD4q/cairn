@@ -44,7 +44,6 @@ func TestRedirectsAreFollowedOnlyInsideTheScope(t *testing.T) {
 			t.Fatal(err)
 		}
 		v, _ := values.Parse(srv.URL + path)
-		in, _ := tool.Accepts(v)
 		s := &session{a: a, t: tool, target: v.Text, opts: map[string]string{"method": "head", "redirects": "on"}}
 		in, err := s.input()
 		if err != nil {
