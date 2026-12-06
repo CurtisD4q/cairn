@@ -86,6 +86,10 @@ func resultOf(e store.Entry) string {
 	case e.Exit != 0:
 		return fmt.Sprintf("exit %d", e.Exit) + blockedText(e)
 	}
+	if e.Findings < 0 {
+		// A program run as it is: cairn did not read its output.
+		return "finished" + blockedText(e)
+	}
 	return fmt.Sprintf("%d found", e.Findings) + blockedText(e)
 }
 

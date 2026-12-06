@@ -9,6 +9,7 @@ import (
 
 	"github.com/CurtisD4q/min-base/values"
 
+	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
 )
 
@@ -91,5 +92,21 @@ func TestAReportDoesNotCarryTheHomeFolder(t *testing.T) {
 	t.Setenv("HOME", "/home/alice")
 	if got := hideHome("nmap -oN /home/alice/out.nmap 10.0.0.5"); got != "nmap -oN ~/out.nmap 10.0.0.5" {
 		t.Error(got)
+	}
+}
+
+// A run made with cairn run, from another terminal, shows in the open
+// screens without restarting them.
+func TestRunsFromOutsideShowInTheLog(t *testing.T) {
+	a, st := newApp(t)
+	name := a.Case().Name
+	if len(a.shown()) != 0 {
+		t.Fatal("the log should start empty")
+	}
+	if err := st.Append(name, store.Entry{Time: time.Now(), Tool: "nmap", Scope: "in scope"}); err != nil {
+		t.Fatal(err)
+	}
+	if es := a.shown(); len(es) != 1 || es[0].Tool != "nmap" {
+		t.Fatalf("%+v", es)
 	}
 }

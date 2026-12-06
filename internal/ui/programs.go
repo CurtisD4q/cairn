@@ -244,7 +244,7 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		return
 	}
 	code, err := c.Handover(argv, "", nil)
-	o := gate.Outcome{Exit: code, Seconds: time.Since(start).Seconds()}
+	o := gate.Outcome{Exit: code, Seconds: time.Since(start).Seconds(), Findings: gate.NotCounted}
 	if err != nil {
 		o.Error = err.Error()
 		c.ToastError("Could not open " + p.Label() + ": " + err.Error())
@@ -274,7 +274,7 @@ func (a *App) launchBeside(label string, argv []string) (how string, err error) 
 		return "", errNoAudit
 	}
 	how, err = openBeside(argv, "")
-	var o gate.Outcome
+	o := gate.Outcome{Findings: gate.NotCounted}
 	if err != nil {
 		o.Exit, o.Error = -1, err.Error()
 	}

@@ -191,7 +191,7 @@ func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
 	}
 	ran := func(r appkit.Ran) {
 		cmd := shown(r.Argv)
-		o := gate.Outcome{Exit: r.Exit, Seconds: r.Seconds}
+		o := gate.Outcome{Exit: r.Exit, Seconds: r.Seconds, Findings: gate.NotCounted}
 		if network {
 			// A program opened here is started by its own screens, where
 			// the guard cannot yet be put around it: its command line is

@@ -8,20 +8,20 @@ Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are min-kit, w
 
 ## Screenshots
 
-These use a demo case and test services on the machine itself. They were taken before the menu was slimmed: *What's wrong* and *Threats* are now in [`cairn-defend`](#the-defender-pages) only, and so are "Hunt for it" and "Save as a machine" in *Send to*.
+These use a demo case and test services on the machine itself.
 
 | | |
 |---|---|
-| ![A port scan: its options in plain words, the exact command, and the open ports as a table](screenshots/results.png) | ![Send to: a web port found by a scan, ready to open in another tool, hunt for, save as a machine, add to the case or copy](screenshots/sendto.png) |
-| **Run a tool.** Its options in plain words, the exact command, and what came back as a table. | **Send it on.** Pass a result to another tool, the logs, the machines list or the case. |
-| ![What's wrong, "What can others reach here?": ports open to every network listed first, then the checks that found nothing](screenshots/intrusion.png) | ![Threats: the failed-logins chain of filters, with the command it makes](screenshots/hunt.png) |
-| **What's wrong.** Start from what you notice. Here, what others can reach; there was no system journal, so the log check could not tell. | **Threats.** A chain of filters, one step at a time, with the command it makes. |
+| ![A port scan: its options in plain words, the exact command, the open ports as a table, and "guard on" in the footer](screenshots/results.png) | ![Send to: a web port found by a scan, ready to open in another tool, add to the case or copy](screenshots/sendto.png) |
+| **Run a tool.** Its options in plain words, the exact command, and what came back as a table, under the network guard. | **Send it on.** Pass a result to another tool or the case. |
+| ![Web headers with Follow redirects on: the server points to an address outside the scope, and the step is not taken](screenshots/redirect.png) | ![A terminal: cairn run lets an in-scope nmap through, refuses one outside the scope, and the guard blocks a redirect curl tried to follow](screenshots/run.png) |
+| **A redirect that leaves the scope.** Each step is checked; this one was refused and nothing was sent. | **From your own shell.** `cairn run`: checked, logged, output kept, and held to the scope by the guard. |
 | ![Programs: programs opened by name, in drop-down groups](screenshots/programs.png) | ![nmap opened inside cairn: its options, target, output and Run in panes, with the case's scope above](screenshots/inside.png) |
 | **Programs.** Open a program by name, or choose from drop-down groups. | **A program inside cairn.** nmap's options, target, output and Run, with the case's scope above. |
-| ![In Programs, a run at a target outside the scope is refused](screenshots/refused.png) | ![The audit log: a refused run, two runs in scope, and three read-only checks](screenshots/auditlog.png) |
-| **Refused in Programs.** An address outside the scope is refused before nmap starts. | **Audit log.** Runs, refusals and checks, each with its time and result. |
+| ![In Programs, a run at a target outside the scope is refused; the output above is from an earlier run in scope](screenshots/refused.png) | ![The audit log: runs from the screens and from cairn run, refusals, and a run where the guard blocked a connection](screenshots/auditlog.png) |
+| **Refused in Programs.** An address outside the scope is refused before nmap starts. | **Audit log.** Runs from the screens and from `cairn run`, refusals, and what the guard blocked. |
 
-![The list of pages over Programs, with a dot beside Workbench and Case, which are still open](screenshots/pages.png)
+![The list of pages over a program's screen, with a dot beside Workbench, which is still open](screenshots/pages.png)
 
 **Pages stay open.** A dot marks each open page; `,` and `.` step through them.
 

@@ -587,7 +587,8 @@ func (s *session) follow() bool {
 		why := "the audit log could not be written"
 		var refused *gate.Refusal
 		if errors.As(err, &refused) {
-			why = refused.Reason
+			// The reason names the target again; once is enough.
+			why = strings.TrimPrefix(refused.Reason, next.Text+" is ")
 		}
 		s.summary += " Not followed to " + next.Text + ": " + why + "."
 		return false

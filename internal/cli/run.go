@@ -139,7 +139,7 @@ func Run(st *store.Store, args []string, std Streams) int {
 		out, errw = tee(std.Out, ev), tee(std.Err, ev)
 	}
 	// Held to the scope at the network too, whatever the command says.
-	o := gate.Outcome{}
+	o := gate.Outcome{Findings: gate.NotCounted}
 	runArgv := argv
 	var guarded func() guard.Report
 	if run.Confine && std.Self != "" {

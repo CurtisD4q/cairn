@@ -265,8 +265,10 @@ func refusedText(r *Refusal) string {
 
 // Outcome is how a run ended.
 type Outcome struct {
-	Exit     int
-	Seconds  float64
+	Exit    int
+	Seconds float64
+	// Findings is how many results the run's output was read into, or
+	// NotCounted when nothing read it (a program run as it is).
 	Findings int
 	Error    string
 	// Output and SHA256 name the saved output of the run, if any was
@@ -278,6 +280,9 @@ type Outcome struct {
 	Guard   string
 	Blocked []string
 }
+
+// NotCounted is the Findings of a run whose output cairn did not read.
+const NotCounted = -1
 
 // End writes the line with how the run ended, tied to the line Begin
 // wrote.

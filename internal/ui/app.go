@@ -35,6 +35,7 @@ type App struct {
 	mu   sync.Mutex
 	cs   *store.Case
 	ents []store.Entry
+	seen int64 // the log file's size when ents was read
 
 	exec action.Executor // runs the commands that ask a program about itself
 	self string          // cairn's own executable, for the network guard ("" = no guard)
@@ -116,7 +117,7 @@ func (a *App) use(name string) error {
 		return err
 	}
 	a.mu.Lock()
-	a.cs, a.ents = c, ents
+	a.cs, a.ents, a.seen = c, ents, a.logSize(c.Name)
 	a.mu.Unlock()
 	return a.st.SetCurrent(c.Name)
 }
@@ -254,8 +255,22 @@ func (a *App) record(e store.Entry) error {
 	}
 	a.mu.Lock()
 	a.ents = append(a.ents, e)
+	a.seen = a.logSize(name)
 	a.mu.Unlock()
 	return nil
+}
+
+// logSize is the size of a case's log on disk (0 if there is none).
+func (a *App) logSize(name string) int64 {
+	p, err := a.st.LogPath(name)
+	if err != nil {
+		return 0
+	}
+	st, err := os.Stat(p)
+	if err != nil {
+		return 0
+	}
+	return st.Size()
 }
 
 // gate is the one way a command leaves cairn: it checks the open case's
@@ -289,9 +304,17 @@ func shownOf(es []store.Entry) []store.Entry {
 	return out
 }
 
+// entries is the case's log. Runs written from outside this screen
+// (cairn run in another terminal) are picked up: when the file has grown
+// since it was read, it is read again.
 func (a *App) entries() []store.Entry {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if size := a.logSize(a.cs.Name); size != a.seen {
+		if ents, err := a.st.Entries(a.cs.Name); err == nil {
+			a.ents, a.seen = ents, size
+		}
+	}
 	return append([]store.Entry(nil), a.ents...)
 }
 
