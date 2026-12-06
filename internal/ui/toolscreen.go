@@ -1,15 +1,15 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/CurtisD4q/min-kit"
 	"github.com/CurtisD4q/min-kit/runner"
 
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/security"
-	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-base/values"
 	"github.com/CurtisD4q/min-tools/scope"
@@ -69,7 +69,9 @@ type session struct {
 	res      tools.Result
 	summary  string
 	lastSec  int
-	run      string // ties the line written before the run to its result
+	run      *gate.Run // the run the gate let through, until its result is written
+	hops     int       // steps followed so far (a redirect is a run of its own)
+	prior    []tools.Row
 }
 
 func (a *App) toolScreen(t tools.Tool, in tools.Input) *mint.Screen {
@@ -365,18 +367,18 @@ func (s *session) chooseTarget(c *mint.Ctx) {
 	}
 }
 
-// gate is how much a run must be confirmed before it starts.
-type gate int
+// ask is how much a run must be confirmed before it starts.
+type ask int
 
 const (
-	runFreely gate = iota // in scope, or not a scope-checked tool
-	askYesNo              // no scope has been set
-	askToType             // outside the scope: the target must be typed out
+	runFreely ask = iota // in scope, or not a scope-checked tool
+	askYesNo             // no scope has been set
+	askToType            // outside the scope: the target must be typed out
 )
 
 // gateFor decides what a run must be confirmed with. Going outside the
 // scope takes more than a keypress.
-func gateFor(checked bool, st scope.Status) gate {
+func gateFor(checked bool, st scope.Status) ask {
 	switch {
 	case !checked || st == scope.InScope:
 		return runFreely
@@ -427,25 +429,31 @@ func (s *session) start(c *mint.Ctx) {
 			return
 		}
 	}
+	s.hops, s.prior = 0, nil
 	if err := s.launch(in, v); err != nil {
+		var refused *gate.Refusal
+		if errors.As(err, &refused) {
+			c.ToastError(s.t.Title + " was not started: " + refused.Reason + ".")
+			return
+		}
 		c.ToastError(s.t.Title + " was not started: the audit log could not be written.")
 		return
 	}
 	c.Toast("Started " + s.t.Title)
 }
 
-// launch writes the line that says the run is about to start, then starts
-// it. The log first: a run cairn cannot write down is not started.
+// launch sends the run through the gate, then starts it. The gate checks
+// the scope again and writes the line that says the run is about to
+// start: a run outside the scope that the person did not agree to, or one
+// cairn cannot write down, is not started.
 func (s *session) launch(in tools.Input, v scope.Verdict) error {
 	argv := s.t.Argv(in)
-	begun := store.Entry{Time: time.Now().UTC().Truncate(time.Second), Tool: s.t.ID, Argv: argv, Scope: "not checked", Override: s.override}
+	req := gate.Request{Tool: s.t.ID, Argv: argv, Override: s.override, Unchecked: !(s.t.Active && s.t.Needs())}
 	if s.t.Needs() {
-		begun.Target = in.Target.Text
+		target := in.Target
+		req.Target = &target
 	}
-	if s.t.Active && s.t.Needs() {
-		begun.Scope = v.Status.String()
-	}
-	run, err := s.a.begin(begun)
+	run, err := s.a.gate().Begin(req)
 	if err != nil {
 		return err
 	}
@@ -490,17 +498,7 @@ func (s *session) finish() {
 	raw, _ := s.job.RawStdout()
 	s.res = s.t.Parse(string(raw), s.in)
 	s.summary = s.res.Summary
-	e := store.Entry{
-		Time: time.Now().UTC().Truncate(time.Second), Tool: s.t.ID, Argv: s.argv,
-		Scope: "not checked", Override: s.override, Exit: s.job.ExitCode(),
-		Seconds: s.job.Elapsed().Seconds(), Findings: len(s.res.Rows), Run: s.run,
-	}
-	if s.t.Needs() {
-		e.Target = s.in.Target.Text
-	}
-	if s.t.Active && s.t.Needs() {
-		e.Scope = s.verdict.Status.String()
-	}
+	e := gate.Outcome{Exit: s.job.ExitCode(), Seconds: s.job.Elapsed().Seconds(), Findings: len(s.res.Rows)}
 	if code := s.job.ExitCode(); code != 0 && len(s.res.Rows) == 0 {
 		why := firstLine(s.job.LastError())
 		if why == "" && s.job.Err() != nil {
@@ -513,12 +511,66 @@ func (s *session) finish() {
 		s.summary = "It did not finish: " + e.Error + ". " + s.res.Summary
 	}
 	s.ran = true
-	s.a.record(e)
+	s.a.gate().End(s.run, e)
+	if e.Error == "" && s.follow() {
+		return
+	}
 	if e.Error != "" {
 		mint.ToastWarn(s.t.Title + " did not finish")
 	} else {
 		mint.Toast(s.t.Title + ": " + clip(s.res.Summary, 60))
 	}
+}
+
+// maxHops is how many steps a tool follows on from its first run.
+const maxHops = 5
+
+// follow starts the next step when the result points on to one (a
+// redirect) and the tool was asked to follow. Each step is a run of its
+// own through the gate, so one that leaves the scope is refused there and
+// written down, and the steps so far stay on screen. It reports whether a
+// step was started.
+func (s *session) follow() bool {
+	// Where this step points on to, read before the earlier steps are put
+	// back above it.
+	var next values.Value
+	more := false
+	if s.t.Next != nil && s.hops < maxHops {
+		next, more = s.t.Next(s.res, s.in)
+	}
+	rows := append([]tools.Row(nil), s.prior...)
+	for _, r := range s.res.Rows {
+		if s.hops > 0 && len(r.Cells) > 0 {
+			// The first column is the step: this run is step hops+1.
+			r.Cells = append([]string{fmt.Sprint(s.hops + 1)}, r.Cells[1:]...)
+		}
+		rows = append(rows, r)
+	}
+	s.res.Rows = rows
+	if s.hops > 0 {
+		s.summary = fmt.Sprintf("%d steps. %s", s.hops+1, s.res.Summary)
+	}
+	if !more {
+		return false
+	}
+	in, ok := s.t.Accepts(next)
+	if !ok {
+		return false
+	}
+	in.Opts = s.in.Opts
+	s.override = false
+	hops := s.hops
+	if err := s.launch(in, s.a.gate().Judge(in.Target)); err != nil {
+		why := "the audit log could not be written"
+		var refused *gate.Refusal
+		if errors.As(err, &refused) {
+			why = refused.Reason
+		}
+		s.summary += " Not followed to " + next.Text + ": " + why + "."
+		return false
+	}
+	s.hops, s.prior = hops+1, rows
+	return true
 }
 
 func (s *session) badges() []mint.Badge {

@@ -3,18 +3,15 @@
 package ui
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/CurtisD4q/min-kit"
 	"github.com/CurtisD4q/min-kit/runner"
 
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/min-base/values"
 )
@@ -214,22 +211,13 @@ func (a *App) record(e store.Entry) error {
 	return nil
 }
 
-// begin writes the line that says e is about to run, and returns the id
-// that ties it to the line with its result (set it as that entry's Run).
-// When the line cannot be written the command must not be started.
-func (a *App) begin(e store.Entry) (run string, err error) {
-	e.Started = true
-	e.Run = newRun()
-	e.Exit, e.Seconds, e.Findings, e.Error = 0, 0, 0, ""
-	return e.Run, a.record(e)
-}
-
-func newRun() string {
-	var b [6]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return strconv.FormatInt(time.Now().UnixNano(), 36)
+// gate is the one way a command leaves cairn: it checks the open case's
+// scope and writes the run to its log before it starts (see package gate).
+func (a *App) gate() *gate.Gate {
+	return &gate.Gate{
+		Rules:  func() []string { _, _, _, rules, _ := a.snapshot(); return rules },
+		Record: a.record,
 	}
-	return hex.EncodeToString(b[:])
 }
 
 // shown is the log as a person reads it: one line for each run. The line

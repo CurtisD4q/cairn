@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -51,7 +52,17 @@ func Report(c *store.Case, entries []store.Entry, now time.Time) string {
 		fmt.Fprintf(&b, "%s  %s\n", e.Time.UTC().Format("15:04:05"), strings.ReplaceAll(tools.Quote(e.Argv), "```", "'''"))
 	}
 	b.WriteString("```\n")
-	return b.String()
+	return hideHome(b.String())
+}
+
+// hideHome writes the person's home folder as ~, so a report that is sent
+// on does not carry their user name in every path.
+func hideHome(s string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || len(home) < 2 {
+		return s
+	}
+	return strings.ReplaceAll(s, home, "~")
 }
 
 func resultOf(e store.Entry) string {

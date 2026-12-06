@@ -11,6 +11,7 @@ import (
 	"github.com/CurtisD4q/min-base/selfinstall"
 	warden "github.com/CurtisD4q/min-warden"
 
+	"github.com/CurtisD4q/cairn/internal/private"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/ui"
 )
@@ -27,23 +28,35 @@ func main() {
 	if warden.HandleArgs(os.Args[1:]) {
 		return
 	}
+	// From here on, what cairn and the programs it starts write is the
+	// user's alone: new files are private by default, and scratch files go
+	// to a private folder, not the shared /tmp.
+	private.Lock()
 	st, err := store.Open("")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
 		os.Exit(1)
 	}
+	os.Exit(run(st))
+}
+
+func run(st *store.Store) int {
+	if _, cleanup, err := private.Temp(store.Dir()); err == nil {
+		defer cleanup()
+	}
 	// cairn audit verify|head|path [CASE]: check that a case's log has not
 	// been changed, or print its head to keep somewhere else.
 	if len(os.Args) > 1 && os.Args[1] == "audit" {
-		os.Exit(auditCommand(st, os.Args[2:]))
+		return auditCommand(st, os.Args[2:])
 	}
 	a, err := ui.New(st)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
-		os.Exit(1)
+		return 1
 	}
 	// With no arguments cairn opens on its launch menu.
 	a.Run()
+	return 0
 }
 
 func auditCommand(st *store.Store, args []string) int {

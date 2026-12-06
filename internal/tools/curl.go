@@ -23,7 +23,7 @@ func Curl() Tool {
 				{"Whole page (GET)", "get", "Asks for the page as a browser would, and shows only the headers."},
 			}},
 			{ID: "redirects", Label: "Follow redirects", Kind: Switch, Default: "off",
-				Plain: "Goes where the server points you, up to 5 times, and shows every step."},
+				Plain: "Goes where the server points you, up to 5 times, and shows every step. Each step is checked against the scope first; one that leaves it is not taken."},
 			{ID: "insecure", Label: "Accept bad certificates", Kind: Switch, Default: "off",
 				Plain: "Carries on even if the site's certificate is invalid. Useful in a test lab, risky anywhere else."},
 		},
@@ -34,15 +34,25 @@ func Curl() Tool {
 			} else {
 				a = append(a, "-I")
 			}
-			if in.on("redirects") {
-				a = append(a, "-L", "--max-redirs", "5")
-			}
 			if in.on("insecure") {
 				a = append(a, "-k")
 			}
 			return append(a, "--url", in.Target.Text)
 		},
 		Parse: parseCurl,
+		// Redirects are not left to curl (-L), which would go wherever the
+		// server points: cairn takes each step itself.
+		Next: func(res Result, in Input) (values.Value, bool) {
+			if !in.on("redirects") {
+				return values.Value{}, false
+			}
+			for i := len(res.Rows) - 1; i >= 0; i-- {
+				if r := res.Rows[i]; len(r.Cells) > 1 && strings.EqualFold(r.Cells[1], "location") && len(r.Offers) > 0 {
+					return r.Offers[0], true
+				}
+			}
+			return values.Value{}, false
+		},
 	}
 }
 

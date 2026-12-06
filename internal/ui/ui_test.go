@@ -12,8 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CurtisD4q/min-kit/runner"
-
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-base/values"
@@ -294,8 +293,9 @@ func fakeTool(bin string, args ...string) tools.Tool {
 
 func finishRun(t *testing.T, s *session) {
 	t.Helper()
-	s.argv = s.t.Argv(s.in)
-	s.job = runner.Start(commandFor(s.t, s.argv))
+	if err := s.launch(s.in, s.verdict); err != nil {
+		t.Fatal(err)
+	}
 	s.job.Wait()
 	deadline := time.Now().Add(5 * time.Second)
 	for !s.fin && time.Now().Before(deadline) {
@@ -315,15 +315,18 @@ func TestFinishParsesAndLogs(t *testing.T) {
 	if !s.ran || len(s.res.Rows) != 2 || s.summary != "got output" {
 		t.Fatalf("result: ran=%v rows=%d %q", s.ran, len(s.res.Rows), s.summary)
 	}
+	// On disk: the line written before the run, then its result. The log
+	// shows one line for the run.
 	es, err := st.Entries("default")
-	if err != nil || len(es) != 1 {
+	if err != nil || len(es) != 2 || !es[0].Started {
 		t.Fatalf("log: %v %v", es, err)
 	}
+	es = shownOf(es)
 	e := es[0]
 	if e.Tool != "fake" || e.Findings != 2 || e.Exit != 0 || e.Error != "" || e.Scope != "not checked" || e.Argv[0] != "printf" {
 		t.Errorf("entry %+v", e)
 	}
-	if len(a.entries()) != 1 {
+	if len(a.shown()) != 1 {
 		t.Error("recent runs not updated")
 	}
 }
@@ -338,6 +341,7 @@ func TestFinishReportsAFailureInPlainWords(t *testing.T) {
 		t.Errorf("summary %q", s.summary)
 	}
 	es, _ := st.Entries("default")
+	es = shownOf(es)
 	if len(es) != 1 || es[0].Exit != 3 || !strings.Contains(es[0].Error, "no route to host") {
 		t.Errorf("entry %+v", es)
 	}
@@ -349,11 +353,32 @@ func TestOverrideAndScopeAreLogged(t *testing.T) {
 	tool.Active, tool.Takes = true, []values.Kind{values.Host}
 	v, _ := values.Parse("10.9.9.9")
 	s := &session{a: a, t: tool, opts: tool.Defaults(), in: tools.Input{Target: v, Opts: tool.Defaults()}, override: true}
-	s.verdict.Status = 2
+	// The gate judges the target itself: with a scope set, 10.9.9.9 is
+	// outside it, and the run goes ahead only because the person agreed.
+	if err := a.AddScope("10.0.0.0/24"); err != nil {
+		t.Fatal(err)
+	}
 	finishRun(t, s)
 	es, _ := st.Entries("default")
+	es = shownOf(es)
 	if len(es) != 1 || es[0].Scope != "out of scope" || !es[0].Override || es[0].Target != "10.9.9.9" {
 		t.Errorf("entry %+v", es)
+	}
+}
+
+// Without the person's agreement the same run is refused at the gate,
+// whatever the screen thought.
+func TestTheGateRefusesWhatWasNotAgreed(t *testing.T) {
+	a, _ := newApp(t)
+	tool := fakeTool("true")
+	tool.Active, tool.Takes = true, []values.Kind{values.Host}
+	v, _ := values.Parse("10.9.9.9")
+	a.AddScope("10.0.0.0/24")
+	s := &session{a: a, t: tool, opts: tool.Defaults()}
+	err := s.launch(tools.Input{Target: v, Opts: tool.Defaults()}, scope.Verdict{Status: scope.InScope})
+	var refused *gate.Refusal
+	if !errors.As(err, &refused) || s.job != nil {
+		t.Fatalf("a run outside the scope started: %v", err)
 	}
 }
 
@@ -426,7 +451,7 @@ func TestGate(t *testing.T) {
 	for _, c := range []struct {
 		checked bool
 		st      scope.Status
-		want    gate
+		want    ask
 	}{
 		{false, scope.OutScope, runFreely}, // a look-up tool is never gated
 		{false, scope.NoScope, runFreely},
