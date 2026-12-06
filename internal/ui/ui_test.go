@@ -1,10 +1,7 @@
 package ui
 
 import (
-	"context"
 	"errors"
-	"github.com/CurtisD4q/cairn/internal/security"
-	"github.com/CurtisD4q/min-tools/action"
 	"os"
 	"regexp"
 	"strconv"
@@ -12,8 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CurtisD4q/min-kit/runner"
-
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-base/values"
@@ -165,7 +161,6 @@ func TestEveryScreenDrawsAtSmallSizes(t *testing.T) {
 				return scr.FrameText(h, w)
 			}
 		}
-		screens["hunt builder"] = func() string { return a.huntBuilder(security.Hunts()[0].Chain).FrameText(h, w) }
 		for _, tool := range tools.All() {
 			tool := tool
 			screens[tool.ID] = func() string { return a.toolScreen(tool, a.startInput(tool)).FrameText(h, w) }
@@ -294,8 +289,9 @@ func fakeTool(bin string, args ...string) tools.Tool {
 
 func finishRun(t *testing.T, s *session) {
 	t.Helper()
-	s.argv = s.t.Argv(s.in)
-	s.job = runner.Start(commandFor(s.t, s.argv))
+	if err := s.launch(s.in, s.verdict); err != nil {
+		t.Fatal(err)
+	}
 	s.job.Wait()
 	deadline := time.Now().Add(5 * time.Second)
 	for !s.fin && time.Now().Before(deadline) {
@@ -315,15 +311,18 @@ func TestFinishParsesAndLogs(t *testing.T) {
 	if !s.ran || len(s.res.Rows) != 2 || s.summary != "got output" {
 		t.Fatalf("result: ran=%v rows=%d %q", s.ran, len(s.res.Rows), s.summary)
 	}
+	// On disk: the line written before the run, then its result. The log
+	// shows one line for the run.
 	es, err := st.Entries("default")
-	if err != nil || len(es) != 1 {
+	if err != nil || len(es) != 2 || !es[0].Started {
 		t.Fatalf("log: %v %v", es, err)
 	}
+	es = shownOf(es)
 	e := es[0]
 	if e.Tool != "fake" || e.Findings != 2 || e.Exit != 0 || e.Error != "" || e.Scope != "not checked" || e.Argv[0] != "printf" {
 		t.Errorf("entry %+v", e)
 	}
-	if len(a.entries()) != 1 {
+	if len(a.shown()) != 1 {
 		t.Error("recent runs not updated")
 	}
 }
@@ -338,6 +337,7 @@ func TestFinishReportsAFailureInPlainWords(t *testing.T) {
 		t.Errorf("summary %q", s.summary)
 	}
 	es, _ := st.Entries("default")
+	es = shownOf(es)
 	if len(es) != 1 || es[0].Exit != 3 || !strings.Contains(es[0].Error, "no route to host") {
 		t.Errorf("entry %+v", es)
 	}
@@ -349,11 +349,32 @@ func TestOverrideAndScopeAreLogged(t *testing.T) {
 	tool.Active, tool.Takes = true, []values.Kind{values.Host}
 	v, _ := values.Parse("10.9.9.9")
 	s := &session{a: a, t: tool, opts: tool.Defaults(), in: tools.Input{Target: v, Opts: tool.Defaults()}, override: true}
-	s.verdict.Status = 2
+	// The gate judges the target itself: with a scope set, 10.9.9.9 is
+	// outside it, and the run goes ahead only because the person agreed.
+	if err := a.AddScope("10.0.0.0/24"); err != nil {
+		t.Fatal(err)
+	}
 	finishRun(t, s)
 	es, _ := st.Entries("default")
+	es = shownOf(es)
 	if len(es) != 1 || es[0].Scope != "out of scope" || !es[0].Override || es[0].Target != "10.9.9.9" {
 		t.Errorf("entry %+v", es)
+	}
+}
+
+// Without the person's agreement the same run is refused at the gate,
+// whatever the screen thought.
+func TestTheGateRefusesWhatWasNotAgreed(t *testing.T) {
+	a, _ := newApp(t)
+	tool := fakeTool("true")
+	tool.Active, tool.Takes = true, []values.Kind{values.Host}
+	v, _ := values.Parse("10.9.9.9")
+	a.AddScope("10.0.0.0/24")
+	s := &session{a: a, t: tool, opts: tool.Defaults()}
+	err := s.launch(tools.Input{Target: v, Opts: tool.Defaults()}, scope.Verdict{Status: scope.InScope})
+	var refused *gate.Refusal
+	if !errors.As(err, &refused) || s.job != nil {
+		t.Fatalf("a run outside the scope started: %v", err)
 	}
 }
 
@@ -426,7 +447,7 @@ func TestGate(t *testing.T) {
 	for _, c := range []struct {
 		checked bool
 		st      scope.Status
-		want    gate
+		want    ask
 	}{
 		{false, scope.OutScope, runFreely}, // a look-up tool is never gated
 		{false, scope.NoScope, runFreely},
@@ -460,75 +481,14 @@ func TestCommandsRunDirectlyInEnglish(t *testing.T) {
 	}
 }
 
-func TestHomeHasTheSiblings(t *testing.T) {
+// The standard menu is cairn's own job and nothing else.
+func TestHomeIsTheStandardMenu(t *testing.T) {
 	a, _ := newApp(t)
 	var labels []string
 	for _, it := range a.Items() {
 		labels = append(labels, it.Label)
 	}
-	want := "Workbench,Case,Programs,What's wrong,Threats,Health,Machines,Keys,Hardening,Audit log,Guide"
-	if strings.Join(labels, ",") != want {
-		t.Fatal(strings.Join(labels, ","))
-	}
-	frame := plain(a.huntScreen().FrameText(30, 120))
-	for _, w := range []string{"Failed logins by address", "Who logged in", "Administrator commands", "Start from nothing", "Hunting only reads"} {
-		if !strings.Contains(frame, w) {
-			t.Errorf("hunts lack %q", w)
-		}
+	if got, want := strings.Join(labels, ","), "Workbench,Case,Programs,Audit log,Guide"; got != want {
+		t.Fatal(got)
 	}
 }
-
-// What the siblings do lands in the open case's audit log.
-func TestSiblingsRecordIntoTheCase(t *testing.T) {
-	a, st := newApp(t)
-	caseRecorder{a}.Record(action.Entry{Time: time.Now(), Name: "Check: Failed logins", Risk: "read", Commands: []string{"journalctl -u ssh | grep -c x"}, Agreed: true})
-	caseRecorder{a}.Record(action.Entry{Time: time.Now(), Name: "Change the firewall", Risk: "change", Commands: []string{"ufw allow 22"}, Agreed: false, Error: "not agreed to"})
-	es, _ := st.Entries(a.Case().Name)
-	if len(es) != 2 || es[0].Scope != "reads only" || es[1].Scope != "not agreed" || es[1].Tool != "Change the firewall" {
-		t.Fatalf("%+v", es)
-	}
-}
-
-// A pack's change is written to the case's log before it runs and again
-// with how it ended; and when the log cannot be written the recorder says
-// so, which makes the action layer refuse the change.
-func TestPackChangesAreRecordedFirstOrRefused(t *testing.T) {
-	a, st := newApp(t)
-	rec := caseRecorder{a}
-	now := time.Now()
-	if err := rec.Record(action.Entry{Time: now, Name: "Allow ssh", Risk: "change", Commands: []string{"ufw allow 22"}, Agreed: true, Started: true}); err != nil {
-		t.Fatal(err)
-	}
-	if err := rec.Record(action.Entry{Time: now, Name: "Allow ssh", Risk: "change", Commands: []string{"ufw allow 22"}, Agreed: true, Ran: 1}); err != nil {
-		t.Fatal(err)
-	}
-	name, _, _, _, _ := a.snapshot()
-	ents, _ := st.Entries(name)
-	if n := len(ents); n < 2 || ents[n-2].Scope != "starting (change)" || ents[n-1].Scope != "agreed (change)" {
-		t.Fatalf("%+v", ents)
-	}
-
-	// The case's log becomes a folder, so nothing can be appended to it.
-	log := st.Path(name) + ".log.jsonl"
-	if err := os.Remove(log); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(log, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	before := len(a.entries())
-	ran := false
-	exec := execFunc(func(context.Context, action.Pipeline) action.Result { ran = true; return action.Result{} })
-	out := action.Doer{Exec: exec, Record: rec, Ask: action.AskFunc(func(action.Plan, *action.Result) bool { return true })}.
-		Do(context.Background(), action.Action{Name: "Allow ssh", Risk: action.Change, Steps: []action.Pipeline{action.One("ufw", "allow", "22")}})
-	if ran || !errors.Is(out.Err, action.ErrNotRecorded) {
-		t.Fatalf("a change ran with no record: ran=%v err=%v", ran, out.Err)
-	}
-	if len(a.entries()) != before {
-		t.Fatal("the screen lists an entry that is not on disk")
-	}
-}
-
-type execFunc func(context.Context, action.Pipeline) action.Result
-
-func (f execFunc) Run(ctx context.Context, p action.Pipeline) action.Result { return f(ctx, p) }

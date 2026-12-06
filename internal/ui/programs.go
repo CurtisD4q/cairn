@@ -21,12 +21,11 @@ import (
 	mint "github.com/CurtisD4q/min-kit"
 	"github.com/CurtisD4q/min-kit/layouts"
 
-	"github.com/CurtisD4q/min-tools/action"
 	gen "github.com/CurtisD4q/min-wrap/v2/gen"
 	"github.com/CurtisD4q/min-wrap/v2/spec"
 
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/programs"
-	"github.com/CurtisD4q/cairn/internal/store"
 )
 
 type programList struct {
@@ -43,7 +42,7 @@ func (a *App) keptDir() string {
 // findPrograms gathers every source: cairn's own kept programs first, then
 // min-wr's, then Mint programs on the PATH-like folders.
 func (a *App) findPrograms() []programs.Program {
-	found := programs.Find(context.Background(), a.packs.exec, programs.Dirs())
+	found := programs.Find(context.Background(), a.exec, programs.Dirs())
 	return programs.Merge(
 		programs.Kept(a.keptDir(), "cairn"),
 		programs.Kept(programs.WrapperDir(), "min-wr"),
@@ -238,19 +237,19 @@ func (a *App) handOver(c *mint.Ctx, p programs.Program) {
 		return
 	}
 	start := time.Now()
-	e := store.Entry{Time: start, Tool: "Opened " + p.Label(), Argv: []string{action.Command{Argv: argv}.String()}, Scope: "handed over (not checked)"}
-	run, berr := a.begin(e)
+	run, berr := a.gate().Begin(gate.Request{Tool: "Opened " + p.Label(), Argv: argv, Shown: []string{gate.Line(gate.Mask(argv, nil))},
+		Unchecked: true, Note: "handed over (not checked)"})
 	if berr != nil {
 		c.ToastError(p.Label() + " was not opened: the audit log could not be written.")
 		return
 	}
 	code, err := c.Handover(argv, "", nil)
-	e.Run, e.Exit, e.Seconds = run, code, time.Since(start).Seconds()
+	o := gate.Outcome{Exit: code, Seconds: time.Since(start).Seconds()}
 	if err != nil {
-		e.Error = err.Error()
+		o.Error = err.Error()
 		c.ToastError("Could not open " + p.Label() + ": " + err.Error())
 	}
-	a.record(e)
+	a.gate().End(run, o)
 }
 
 // besideValue marks the choice to open a program beside cairn. No screen
@@ -269,17 +268,16 @@ var errNoAudit = errors.New("the audit log could not be written")
 // down first as every run is. It runs on there: cairn records that it was
 // opened and does not see it end.
 func (a *App) launchBeside(label string, argv []string) (how string, err error) {
-	e := store.Entry{Time: time.Now(), Tool: "Opened " + label, Argv: []string{action.Command{Argv: argv}.String()},
-		Scope: "opened beside cairn (not checked; cairn does not see it end)"}
-	run, berr := a.begin(e)
+	run, berr := a.gate().Begin(gate.Request{Tool: "Opened " + label, Argv: argv, Shown: []string{gate.Line(gate.Mask(argv, nil))},
+		Unchecked: true, Note: "opened beside cairn (not checked; cairn does not see it end)"})
 	if berr != nil {
 		return "", errNoAudit
 	}
 	how, err = openBeside(argv, "")
-	e.Run = run
+	var o gate.Outcome
 	if err != nil {
-		e.Exit, e.Error = -1, err.Error()
+		o.Exit, o.Error = -1, err.Error()
 	}
-	a.record(e)
+	a.gate().End(run, o)
 	return how, err
 }

@@ -47,6 +47,10 @@ type Entry struct {
 	Started bool `json:"started,omitempty"`
 	// Run ties a Started line to the line with its result.
 	Run string `json:"run,omitempty"`
+	// Output names the saved output of the run, inside the case's evidence
+	// folder, and SHA256 is its hash: the log then vouches for the file.
+	Output string `json:"output,omitempty"`
+	SHA256 string `json:"sha256,omitempty"`
 }
 
 // Store is a folder of cases.
@@ -56,6 +60,9 @@ type Store struct {
 }
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+
+// runRE is a run's id, as the gate makes them: safe as a file name.
+var runRE = regexp.MustCompile(`^[a-z0-9]{6,32}$`)
 
 // ErrName is returned for a case name that is not a short word of letters,
 // digits, dashes and underscores.

@@ -70,8 +70,20 @@ func TestLiveCurl(t *testing.T) {
 		if err != nil {
 			t.Fatalf("curl %s: %v\n%s", method, err, out)
 		}
-		if !strings.HasPrefix(res.Summary, "2 steps. Final status: 200") {
-			t.Errorf("%s: %q\n%s", method, res.Summary, out)
+		// curl is not left to follow: the first run stops at the redirect
+		// and says where it points, and the next step is a run of its own.
+		next, ok := tool.Next(res, in)
+		if !strings.Contains(res.Summary, "302") || !ok || next.Text != srv.URL+"/new" {
+			t.Fatalf("%s: %q next=%v\n%s", method, res.Summary, next, out)
+		}
+		in2, _ := tool.Accepts(next)
+		in2.Opts = in.Opts
+		res, out, err = runReal(t, tool, in2)
+		if err != nil || !strings.HasPrefix(res.Summary, "Final status: 200") {
+			t.Errorf("%s: %v %q\n%s", method, err, res.Summary, out)
+		}
+		if _, more := tool.Next(res, in2); more {
+			t.Errorf("%s: nothing to follow after the last step", method)
 		}
 		found := false
 		for _, row := range res.Rows {

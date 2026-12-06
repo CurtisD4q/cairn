@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -16,13 +17,25 @@ func (a *App) guide() *mint.Screen {
 		rows = append(rows, text(mint.StyleBody, body)...)
 		rows = append(rows, mint.Spacer())
 	}
-	add("1. Set what you may test", "Open Case and add your scope: the networks, addresses or domains you have permission to test. cairn checks every scan against it and asks before going outside it.")
-	add("2. Enter a target once", "Type a target in the Workbench. Every tool starts with it, so you do not retype it.")
-	add("3. Pick a tool and choose Run", "Each tool explains itself beside its controls, and shows the exact command it will run, so you can see what is happening and learn from it.")
-	add("4. Send results on", "Select a row in the results. You can open it in another tool, add it to the case, or copy it. A port found by a scan can go straight to a web check.")
-	add("5. Look, hunt and harden", "What's wrong runs checks for signs that someone got in, or what others can reach. Threats narrows the logs down to failed logins, logins or administrator commands, step by step. Machines keeps the machines you work on, for ssh and tunnels. Hardening changes accounts, permissions, the firewall and ssh settings, and puts a change back on its own if it cuts you off.")
-	add("6. Any program, in the Mint layout", "Programs opens any command-line program inside cairn: its options, the exact command, Run and what came back, in panes. Type a name with Open a program, or choose one from the groups. For programs that reach other machines, every command is checked against the case's scope first, and refused if a target is outside it. Every run goes in the audit log.")
-	add("7. Everything is recorded", "The Audit log lists everything done in the case, by every part of cairn: each command, when it ran, and whether it was in scope or agreed to. Save a report from the Case screen when you are done.")
+	steps := [][2]string{
+		{"Set what you may test", "Open Case and add your scope: the networks, addresses or domains you have permission to test. cairn checks every scan against it and asks before going outside it."},
+		{"Enter a target once", "Type a target in the Workbench. Every tool starts with it, so you do not retype it."},
+		{"Pick a tool and choose Run", "Each tool explains itself beside its controls, and shows the exact command it will run, so you can see what is happening and learn from it."},
+		{"Send results on", "Select a row in the results. You can open it in another tool, add it to the case, or copy it. A port found by a scan can go straight to a web check."},
+	}
+	for _, e := range a.exts {
+		if e.Guide[0] != "" {
+			steps = append(steps, e.Guide)
+		}
+	}
+	steps = append(steps,
+		[2]string{"Any program, in the Mint layout", "Programs opens any command-line program inside cairn: its options, the exact command, Run and what came back, in panes. Type a name with Open a program, or choose one from the groups. For programs that reach other machines, every command is checked against the case's scope first. It is refused if a target is outside the scope, or if cairn cannot see which machine it reaches. Every run goes in the audit log."},
+		[2]string{"From your own shell", "Outside cairn, put cairn run -- in front of any command: cairn run -- nmap -sV 10.0.0.5. It goes through the same scope check, into the same case and log, and what it prints is kept with the case."},
+		[2]string{"Everything is recorded", "The Audit log lists everything done in the case, by every part of cairn: each command, when it ran, and whether it was in scope or agreed to. A run is written down before it starts. Save a report from the Case screen when you are done."},
+	)
+	for i, st := range steps {
+		add(fmt.Sprintf("%d. %s", i+1, st[0]), st[1])
+	}
 	rows = append(rows, mint.Label(mint.StyleHeading, "Every key"))
 	rows = append(rows, text(mint.StyleCaption, "? shows this list for the screen you are on, from any screen.")...)
 	for _, k := range guideKeys {

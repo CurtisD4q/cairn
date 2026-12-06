@@ -6,19 +6,15 @@ package ui
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"sync"
-	"time"
 
 	mint "github.com/CurtisD4q/min-kit"
 
-	"github.com/CurtisD4q/min-base/values"
-	"github.com/CurtisD4q/min-tools/action"
-	"github.com/CurtisD4q/min-tools/scope"
 	appkit "github.com/CurtisD4q/min-wrap/v2/appkit"
 	"github.com/CurtisD4q/min-wrap/v2/spec"
 
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/store"
 )
 
@@ -119,22 +115,10 @@ func (a *App) scopeNote(sp spec.ToolSpec) string {
 	return "Scope " + strings.Join(rules, ", ") + ": targets outside it are refused."
 }
 
-// networkTools reach other machines even when their archetype does not say
-// so.
-var networkTools = map[string]bool{
-	"curl": true, "wget": true, "ssh": true, "scp": true, "sftp": true, "rsync": true, "nc": true, "ncat": true,
-	"netcat": true, "socat": true, "telnet": true, "ftp": true, "ping": true, "ping6": true, "traceroute": true,
-	"tracepath": true, "mtr": true, "dig": true, "host": true, "nslookup": true, "whois": true, "nmap": true,
-	"masscan": true, "zmap": true, "nikto": true, "gobuster": true, "ffuf": true, "dirb": true, "sqlmap": true,
-	"hydra": true, "medusa": true, "wfuzz": true, "httpx": true, "http": true, "openssl": true, "sslscan": true,
-	"testssl.sh": true, "smbclient": true, "rpcclient": true, "enum4linux": true, "snmpwalk": true, "ldapsearch": true,
-	"arping": true, "hping3": true, "fping": true, "wpscan": true, "nuclei": true, "amass": true, "subfinder": true,
-}
-
 // sendsTraffic reports whether a program reaches other machines, so its
 // targets must be in scope.
 func sendsTraffic(sp spec.ToolSpec) bool {
-	if networkTools[sp.BinaryName()] || networkTools[sp.Name] {
+	if gate.Network(sp.BinaryName()) || gate.Network(sp.Name) {
 		return true
 	}
 	for _, m := range sp.Members() {
@@ -145,43 +129,13 @@ func sendsTraffic(sp spec.ToolSpec) bool {
 	return false
 }
 
-// targetsIn finds the machines a command names: addresses, networks,
-// names and web addresses among its arguments, and in --option=value. A
-// file that exists here is not a machine.
-func targetsIn(argv []string) []values.Value {
-	var out []values.Value
-	seen := map[string]bool{}
-	for _, arg := range argv[1:] {
-		cand := arg
-		if strings.HasPrefix(arg, "-") {
-			i := strings.IndexByte(arg, '=')
-			if i < 0 {
-				continue
-			}
-			cand = arg[i+1:]
-		}
-		if at := strings.LastIndexByte(cand, '@'); at > 0 && !strings.Contains(cand, "://") {
-			cand = cand[at+1:] // user@host
-		}
-		if i := strings.IndexByte(cand, ':'); i > 0 && !strings.Contains(cand, "://") {
-			if _, ok := values.Parse(cand); !ok {
-				cand = cand[:i] // host:path (scp, rsync)
-			}
-		}
-		if cand == "" || seen[cand] {
-			continue
-		}
-		if _, err := os.Stat(cand); err == nil {
-			continue
-		}
-		v, ok := values.Parse(cand)
-		if !ok {
-			continue
-		}
-		switch v.Kind {
-		case values.IP, values.Range, values.Domain, values.Host, values.URL, values.Endpoint:
-			seen[cand] = true
-			out = append(out, v)
+// secretFlags are the options a program's description marks as secret
+// and passes on the command line, so their values stay out of the log.
+func secretFlags(sp spec.ToolSpec) []string {
+	var out []string
+	for _, f := range sp.Flags {
+		if f.Kind == spec.FlagSecret && f.Flag != "" {
+			out = append(out, strings.TrimSuffix(f.Flag, "="))
 		}
 	}
 	return out
@@ -191,84 +145,65 @@ func targetsIn(argv []string) []values.Value {
 // written before it starts and the line with its result.
 type runs struct {
 	mu sync.Mutex
-	m  map[string][]string // command line -> ids, oldest first
+	m  map[string][]*gate.Run // command line -> runs, oldest first
 }
 
-func (r *runs) put(cmd, id string) {
+func (r *runs) put(cmd string, id *gate.Run) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.m == nil {
-		r.m = map[string][]string{}
+		r.m = map[string][]*gate.Run{}
 	}
 	r.m[cmd] = append(r.m[cmd], id)
 }
 
-func (r *runs) take(cmd string) string {
+func (r *runs) take(cmd string) *gate.Run {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ids := r.m[cmd]
 	if len(ids) == 0 {
-		return ""
+		return nil
 	}
 	r.m[cmd] = ids[1:]
 	return ids[0]
 }
 
 // hooksFor is what cairn does around each command of a program opened
-// inside it. Before: for a program that sends traffic, every target it
-// names must be in the case's scope (a refusal is written to the audit
-// log); then the line saying the command is about to run is written, and
-// a command that cannot be written down is not run. After: the line with
-// its result.
+// inside it: the command goes through the gate. Before: for a program
+// that sends traffic, every target it names must be in the case's scope,
+// and a command whose targets cairn cannot see is refused (a refusal is
+// written to the audit log); then the line saying the command is about to
+// run is written, and a command that cannot be written down is not run.
+// After: the line with its result. Secrets on the command line are masked
+// in what is written.
 func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
-	checked := sendsTraffic(sp)
+	network, secrets := sendsTraffic(sp), secretFlags(sp)
 	var ids runs
-	scopeOf := func(argv []string) (target, scopeText string) {
-		scopeText = "no machine named"
-		if t := targetsIn(argv); len(t) > 0 {
-			target, scopeText = t[0].Text, "in scope"
-		}
-		if !checked {
-			scopeText = "not checked (does not reach other machines)"
-		}
-		return
-	}
+	shown := func(argv []string) string { return gate.Line(gate.Mask(argv, secrets)) }
 	guard := func(argv []string) error {
-		cmd := action.Command{Argv: argv}.String()
-		if checked {
-			_, _, _, rules, _ := a.snapshot()
-			for _, v := range targetsIn(argv) {
-				var refused error
-				switch verdict := scope.Check(rules, v); verdict.Status {
-				case scope.NoScope:
-					refused = fmt.Errorf("this case has no scope yet, so %s was not run. In Case, list what you may test, then run it again", label(sp))
-				case scope.OutScope:
-					refused = fmt.Errorf("%s is outside this case's scope (%s), so nothing was sent. Add it in Case if you may test it", v.Text, strings.Join(rules, ", "))
-				}
-				if refused != nil {
-					a.record(store.Entry{Time: time.Now(), Tool: label(sp), Argv: []string{cmd}, Target: v.Text,
-						Scope: "refused: " + scope.Check(rules, v).Status.String(), Exit: -1, Error: refused.Error()})
-					return refused
-				}
-			}
-		}
-		e := store.Entry{Time: time.Now(), Tool: label(sp), Argv: []string{cmd}}
-		e.Target, e.Scope = scopeOf(argv)
-		id, err := a.begin(e)
+		cmd := shown(argv)
+		run, err := a.gate().Begin(gate.Request{Tool: label(sp), Argv: argv, Shown: []string{cmd}, Secrets: secrets, Network: network})
 		if err != nil {
-			return fmt.Errorf("%s was not run: the audit log could not be written (%v)", label(sp), err)
+			return err
 		}
-		ids.put(cmd, id)
+		ids.put(cmd, run)
 		return nil
 	}
 	ran := func(r appkit.Ran) {
-		cmd := action.Command{Argv: r.Argv}.String()
-		e := store.Entry{Time: r.Started, Tool: label(sp), Argv: []string{cmd}, Exit: r.Exit, Seconds: r.Seconds, Run: ids.take(cmd)}
-		e.Target, e.Scope = scopeOf(r.Argv)
+		cmd := shown(r.Argv)
+		o := gate.Outcome{Exit: r.Exit, Seconds: r.Seconds}
 		if r.Err != nil {
-			e.Error = r.Err.Error()
+			o.Error = r.Err.Error()
 		}
-		a.record(e)
+		run := ids.take(cmd)
+		if run == nil {
+			// A command the kit ran without asking first: still written down.
+			d := a.gate().Check(gate.Request{Tool: label(sp), Argv: r.Argv, Secrets: secrets, Network: network, Override: true})
+			a.record(store.Entry{Time: r.Started, Tool: label(sp), Argv: []string{cmd}, Target: d.Target, Scope: d.Scope,
+				Exit: o.Exit, Seconds: o.Seconds, Error: o.Error})
+			return
+		}
+		a.gate().End(run, o)
 	}
 	return appkit.Hooks{Guard: guard, Ran: ran}
 }

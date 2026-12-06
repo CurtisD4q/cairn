@@ -1,6 +1,6 @@
 # cairn
 
-A terminal workbench for security work. Keep a **case**, say what you are **allowed to test**, run the everyday tools from one place, and **send what one finds to the next**, so you stop retyping targets and hopping between windows.
+A scope-enforced recorder for authorised testing, in the terminal. Keep a **case**, say what you are **allowed to test**, and run your tools through cairn: it refuses what is outside the scope, writes every run to a log that shows if it is changed later, and **sends what one tool finds to the next**.
 
 **Install:** `curl -fsSL https://raw.githubusercontent.com/CurtisD4q/cairn/main/install.sh | sh` (Linux; there are macOS builds too, which are not tested; [more ways below](#install)).
 
@@ -8,7 +8,7 @@ Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are min-kit, w
 
 ## Screenshots
 
-These show the current `main` branch, using a demo case and test services on the machine itself. The latest release may look different.
+These use a demo case and test services on the machine itself. They were taken before the menu was slimmed: *What's wrong* and *Threats* are now in [`cairn-defend`](#the-defender-pages) only, and so are "Hunt for it" and "Save as a machine" in *Send to*.
 
 | | |
 |---|---|
@@ -28,31 +28,32 @@ These show the current `main` branch, using a demo case and test services on the
 ## What it does
 
 - **One case, one target.** Type a target once. Every tool starts with it, in the form that tool needs (an address for `ping`, a web address for `curl`).
-- **Scope first.** List the networks, addresses and domains you may test. Before Port scan, Trace the route, Is it up? or Web headers runs, cairn checks the typed target against that list and asks you to confirm. No scope set: it asks first. Outside it: you must type the target to go ahead, and the override is recorded. Name records and Who owns it are look-ups and are not scope-checked. [Programs](#programs) is stricter: it refuses. Read [Known limits](#known-limits) before relying on either.
-- **Send results on.** Select a row in a result (an open port, an IP in a trace, a name server) and open it in another tool, hunt for it in the logs, save it as a machine, add it to the case, or copy it.
-- **Look for signs of intrusion.** *What's wrong* starts from what you notice ("I think someone got in", "What can others reach here?") and runs read-only checks: failed logins, accounts with root's power, login keys changed lately, administrator commands, what is open to every network.
-- **Threats.** Ready-made hunts (failed logins by address, who logged in, administrator commands) narrow the logs down step by step, showing what each step keeps and the command it makes.
-- **Keep the machines.** Save machines from results, check their host keys, connect with ssh, open tunnels.
-- **Hardening.** Accounts, permissions, the firewall and ssh settings, read-only until you choose Apply; a change that could cut off your own connection is refused or put back on its own unless you confirm you can still get in.
-- **Programs, in the Mint layout.** *Programs* opens a command-line program inside cairn: its options, the exact command, Run and what came back, in panes. For programs that reach other machines, the targets cairn recognises in a command are checked against the case's scope.
+- **Scope first.** List the networks, addresses and domains you may test. Every run goes through one gate. For Port scan, Trace the route, Is it up? and Web headers, cairn checks the target and asks you to confirm. No scope set: it asks first. Outside it: you must type the target to go ahead, and the override is recorded. Name records and Who owns it are look-ups and are not scope-checked. [Programs](#programs) and [`cairn run`](#from-your-own-shell-cairn-run) refuse what is outside the scope. Read [Known limits](#known-limits) before relying on it.
+- **Send results on.** Select a row in a result (an open port, an IP in a trace, a name server) and open it in another tool, add it to the case, or copy it.
+- **From your own shell.** `cairn run -- nmap -sV 10.0.0.5` runs any command through the same gate, into the same case and log, and keeps what it printed with its hash in the log.
+- **Programs, in the Mint layout.** *Programs* opens a command-line program inside cairn: its options, the exact command, Run and what came back, in panes. For programs that reach other machines, every command must name targets cairn can read, all in the case's scope.
 - **Plain words, exact command.** Tools explain their choices and show the command, so you can see and learn what is being run.
-- **One audit log and a report.** Runs, checks, changes and refusals go in the case's log with the time, the command and, where there is one, the target and scope result. Some runs can be missed (see [Known limits](#known-limits)). Save the case as a Markdown report.
+- **One audit log and a report.** Runs, changes and refusals go in the case's log with the time, the command and, where there is one, the target and scope result. A run is written down before it starts; if it cannot be, it is not started. Secrets on a command line are masked. Save the case as a Markdown report.
+- **Private by default.** Everything cairn writes is readable by you alone, scratch files stay out of the shared `/tmp`, and cairn sends nothing anywhere itself (see [Where things are kept](#where-things-are-kept)).
 
 ## Built with pmin
 
-cairn is a program built with pmin (tier `example` in `pmin.json`). It uses the pmin foundation, four function modules and two engines, and no other program:
+cairn is a program built with pmin (tier `example` in `pmin.json`). The screens come from min-kit; the values, wording, scope rules and the chained log from min-base and min-tools; *Programs* is min-wrap, held to the case's scope.
 
-| Part of cairn | Module | What cairn adds |
+Inside cairn, `internal/gate` is the one way a command leaves: it checks the scope, writes the log line, and only then lets the caller run it. The screens and `cairn run` all go through it. `internal/store` is the only package that knows where and how cases, logs and saved output are kept.
+
+### The defender pages
+
+Looking after the machine cairn runs on is a different job from testing someone else's, so it is not in the `cairn` command. It is a second command, `cairn-defend` (`make defend`): cairn with these pages added, using the same cases and logs. They live in `internal/defend` and are added through an extension point (`ui.Extension`), so `cairn` itself contains none of their code.
+
+| Page | Module | What cairn adds |
 |---|---|---|
 | What's wrong, Health | min-lookout | Five security checks and two symptoms, as data |
 | Threats | min-conduit | The ssh and sudo logs as sources, a "Pick out addresses" step, and three ready-made hunts |
 | Machines, Keys | min-bridge | Saving a result as a machine, checked against the case's scope |
 | Hardening | min-warden | Its lockout guard, served by cairn itself |
-| Programs | min-wrap | Any program in the Mint layout, held to the case's scope |
 
-The modules never import an engine, so cairn plugs them in itself (`plug` in `internal/ui/packs.go`): Warden reads and changes the firewall with min-netfilter, and Bridge opens serial consoles with min-serial.
-
-The modules write into the open case's audit log. The screens come from min-kit; the checks, values, wording and scope rules from min-base and min-tools.
+These modules never import an engine, so cairn plugs them in itself (`plug` in `internal/defend`): Warden reads and changes the firewall with min-netfilter, and Bridge opens serial consoles with min-serial. They write into the open case's audit log.
 
 ## Tools in this version
 
@@ -78,11 +79,28 @@ The tools, checks and log hunts are written for Linux. There are macOS builds, b
 
 - **Open a program…** takes any program's name. It is checked in the background first: programs that draw their own screen (vim, less), parts of the shell (cd) and programs with windows are not opened, and you are told why. Programs opened this way are kept in the list (in `programs/` beside the cases).
 - The list also shows the programs min-wr keeps (its *Your programs*) and the standalone copies it makes (`min-wr --make nmap` puts `nmap-min` in `~/.local/bin`), in drop-down groups by what they do. Choose one, then the screen it starts at.
-- **Scope.** For a program that reaches other machines (nmap, curl, ssh, rsync, dig… and anything in the *Act on targets* group), cairn looks through each command for addresses, networks, names and web addresses. If one it recognises is outside the case's scope, the command is refused and does not start. With no scope set, commands naming a recognised target are refused. A command in which cairn recognises no target is **allowed** (see [Known limits](#known-limits)).
+- **Scope.** For a program that reaches other machines (nmap, curl, ssh, rsync, dig… and anything in the *Act on targets* group), cairn reads each command for its targets: addresses, networks, names, web addresses, a scanner's own forms (`192.168.1.*`, `10.0.0.1-50`, `10.0.0.5,9`), an address written as one number, a value joined to a short option (`-xhttp://proxy:3128`), and every line of a file of targets (`nmap -iL`). If any is outside the case's scope, or there is no scope, the command is refused and does not start. So is a command in which cairn can see no target, or one it cannot read: it is not let through on the benefit of the doubt. A bare word is read as a machine's name, so write a file that does not exist yet as `./out.txt`, not `out.txt`. See [Known limits](#known-limits).
 - **Audit log.** Commands run from inside these screens, and refusals, go in the case's audit log. Every run is written to the file before it starts and again with how it ended, tied together; the log shows one line for each. If the log cannot be written, the run is not started. A run that was cut off shows as "started; no result was recorded". Each line carries the hash of the line before it: `cairn audit verify` says whether the log has been changed since it was written and where, and `cairn audit head` prints its line count and last hash to keep somewhere else, which is what shows lines cut off the end.
-- Settings typed into a program stay while cairn runs, so it opens as you left it; secrets typed into one are wiped when cairn closes.
+- Settings typed into a program stay while cairn runs, so it opens as you left it; secrets typed into one are wiped when cairn closes, and are masked in the log.
 
 cairn looks for Mint programs in `~/.local/bin/min-interfaces`, `~/.local/bin`, `/usr/local/bin` and, when `MIN_INTERFACES_DIR` is set, that checkout's `apps` folder; set `MIN_APP_DIRS` to a `:`-separated list of folders to look there instead. Only executable files whose names end in `-mint` are asked what they are. An app built with `min-g --build` carries no description cairn can read, so it opens on its own. cairn does not check its targets or see what it runs; it logs only that the app was opened, as *handed over (not checked)*. Inside tmux, kitty or WezTerm such an app can instead open **beside cairn**, in a pane of its own; that is logged as *opened beside cairn*, and cairn does not see it end.
+
+## From your own shell: cairn run
+
+```
+cairn run -- nmap -sV -p 22,443 10.0.0.5
+cairn run --case acme -- ./my-scanner https://app.lab.test/
+```
+
+The command runs as it would without cairn, in your terminal, after going through the same gate as the screens:
+
+- **Scope.** A program cairn knows reaches other machines is held to the same rules as in *Programs*. Any other program is held to the machines its command names, and runs if it names none.
+- **The log.** The run is written to the case's audit log before it starts, and again with how it ended. Secrets on the command line are masked.
+- **Evidence.** What the command prints is kept in the case (up to 100 MB a run), and its SHA-256 goes in the log line and the report. The log's chain vouches for the hash, and the hash for the file.
+- **Refused** commands exit with status 3 and nothing is run. Otherwise `cairn run` exits as the command did.
+- `--override` lets you go ahead outside the scope after typing the target at the terminal; the log says you did. `--quiet` leaves out cairn's own line at the end.
+
+The command's output goes through cairn, so programs see a pipe, not a terminal: colours and progress bars may be off, and full-screen programs are better opened from *Programs*.
 
 ## Install
 
@@ -117,7 +135,7 @@ After `make install` the cloned folder can be deleted. To clone and fetch the li
 
 ## Using it
 
-cairn opens on a menu of its pages: Workbench, Case, Programs, What's wrong, Threats, Health, Machines, Keys, Hardening, Audit log, Guide and Theme. Open **Case** and add your scope, for example `10.0.0.0/24` or `example.com` (a domain covers its subdomains; `*.lab.test` covers only the subdomains). On the **Workbench**, type a target, pick a tool, and choose **Run**. In the results, select a row to send it on. **Guide** in the app is a one-page guide.
+cairn opens on a menu of its pages: Workbench, Case, Programs, Audit log, Guide and Theme. Open **Case** and add your scope, for example `10.0.0.0/24` or `example.com` (a domain covers its subdomains; `*.lab.test` covers only the subdomains). On the **Workbench**, type a target, pick a tool, and choose **Run**. In the results, select a row to send it on. **Guide** in the app is a one-page guide.
 
 ![The workbench after some runs: the case, the tools grouped by what they do, and recent runs](screenshots/workbench.png)
 
@@ -137,7 +155,9 @@ After a `--system` install the file is `/usr/local/share/cairn/cairn.el`. The in
 
 ## Where things are kept
 
-Cases, audit logs and reports are in `~/.local/share/cairn/cases/` (or `$CAIRN_HOME/cases/`). cairn creates the folder as `0700` and its files as `0600`. Programs you open by name are listed in `programs/` beside it. Output that a program screen saves to a file is kept separately, in that program's results folder (shown in its command preview or on its screen); cairn does not restrict those files' permissions. cairn sends nothing anywhere itself; the tools talk to the targets you point them at, and `dig` and `whois` ask public servers.
+Cases, audit logs, reports and the output kept by `cairn run` (in `NAME.evidence/`) are in `~/.local/share/cairn/cases/` (or `$CAIRN_HOME/cases/`). cairn creates folders as `0700` and files as `0600`. Programs you open by name are listed in `programs/` beside it.
+
+While it runs, cairn sets the file mode mask to `077`, so files written by the programs it starts (a scan saved with `-oN`, a program screen's results folder) are readable by you alone unless the program says otherwise. Scratch files, cairn's and those programs', go to a folder of their own in your runtime directory (`$XDG_RUNTIME_DIR/cairn`, in memory and cleared at logout) or, without one, under cairn's data folder; it is removed when cairn exits. A saved report writes your home folder as `~`. cairn sends nothing anywhere itself; the tools talk to the targets you point them at, and `dig` and `whois` ask public servers. A target always sees the address a scan comes from: cairn keeps your files private, it does not hide you on the network.
 
 ## Safety, and what it does not do
 
@@ -147,14 +167,17 @@ Cases, audit logs and reports are in `~/.local/share/cairn/cases/` (or `$CAIRN_H
 
 ## Known limits
 
-The scope check and the log are aids, not a barrier or a complete record.
+The gate reads the words of a command. It does not yet stand between a program and the network, so it cannot see what a command does not say.
 
-- **Redirects.** With *Follow redirects* on, Web headers checks only the address you typed. A redirect can send requests to a host outside the scope, and the log names only the typed target. Leave it off unless every possible destination is in scope.
-- **Unrecognised targets in Programs.** A command is allowed when cairn finds no target in it, even with no scope set, and a recognised target does not mean every destination was found. Examples that get past the check: a target list in a file whose name does not look like a host (`nmap -iL /tmp/targets`), wildcards such as `192.168.1.*`, comma lists such as `10.0.0.5,9`, an address written as one number, and a proxy joined to its option (`curl -xhttp://…`). Programs that cairn does not treat as reaching other machines are not checked at all.
-- **A false all-clear.** *What's wrong* may report no failed logins, administrator commands or changed login keys when your account cannot read the logs or the files. An empty or unreadable journal can look the same. Treat "fine" as meaningful only if you know cairn could read them.
-- **Missing log entries.** A Workbench run is logged when its screen sees it finish. If you go back, switch pages or quit while it is running, it is not logged.
-- **Secrets.** A password or key that a program takes on its command line may be saved in plain text in the audit log, and so in reports. Check both before sharing them.
-- **IPv6.** *Pick out addresses* finds IPv4 addresses only, so the failed-logins and who-logged-in hunts leave IPv6 addresses out.
+- **What a command does not say.** A proxy set in the environment or a config file (`HTTPS_PROXY`, `~/.curlrc`, an ssh `ProxyJump`), targets written inside a script, and where a name resolves to are all invisible to the gate. A name in scope is trusted as a name: cairn does not resolve it.
+- **Redirects outside the Workbench.** Web headers follows redirects one checked step at a time. A program told to follow them itself (`curl -L` in *Programs* or `cairn run`) goes where the server points.
+- **Forms still not read.** Short address forms (`127.1`), and a bare name joined to a short option (`-xproxy`), are not seen as targets.
+- **Refusals that are wrong.** A bare word is read as a machine's name, so `-X GET` or `-o out.html` can be refused as outside the scope. Write files as `./out.html`; for anything else use `cairn run --override`, which is logged.
+- **Secrets.** Common forms are masked in the log (`--password`, `--token`, `-u user:pass`, a password in a web address, `Authorization` headers, and options a program's description marks as secret). An unusual option may still be written in full, and output kept by `cairn run` is whatever the command printed. Check the log and report before sharing them.
+- **Evidence.** Output is kept for `cairn run` only, not yet for the Workbench or *Programs*.
+- **The defender pages** (`cairn-defend` only): *What's wrong* may report "fine" when your account cannot read the logs or files, and *Pick out addresses* finds IPv4 addresses only.
+
+A network guard that confines each run to the scope, so these stop depending on reading the command, is the next piece of work.
 
 ## Not tested here
 

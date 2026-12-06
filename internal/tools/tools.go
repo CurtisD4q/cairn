@@ -108,6 +108,10 @@ type Tool struct {
 	Timeout  time.Duration
 	Args     func(Input) []string
 	Parse    func(out string, in Input) Result
+	// Next, when set, says where a result points on to (a redirect), for a
+	// tool that can follow. cairn runs each step as a run of its own, so
+	// every step is checked against the scope and written to the log.
+	Next func(res Result, in Input) (values.Value, bool)
 }
 
 // Needs reports whether the tool must be given a target.

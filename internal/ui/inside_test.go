@@ -2,11 +2,10 @@ package ui
 
 import (
 	"errors"
-	"github.com/CurtisD4q/cairn/internal/store"
+	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-tools/scope"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,35 +13,6 @@ import (
 	appkit "github.com/CurtisD4q/min-wrap/v2/appkit"
 	"github.com/CurtisD4q/min-wrap/v2/spec"
 )
-
-func TestTargetsInACommand(t *testing.T) {
-	dir := t.TempDir()
-	local := filepath.Join(dir, "notes.txt")
-	os.WriteFile(local, nil, 0o600)
-	got := func(argv ...string) string {
-		var s []string
-		for _, v := range targetsIn(argv) {
-			s = append(s, string(v.Kind)+":"+v.Text)
-		}
-		return strings.Join(s, " ")
-	}
-	for _, c := range []struct {
-		argv []string
-		want string
-	}{
-		{[]string{"nmap", "-sV", "-p", "22", "10.0.0.5"}, "ip:10.0.0.5"},
-		{[]string{"nmap", "10.0.0.0/24"}, "range:10.0.0.0/24"},
-		{[]string{"curl", "-sI", "https://example.lab.test/x"}, "url:https://example.lab.test/x"},
-		{[]string{"ssh", "alice@10.20.0.5"}, "ip:10.20.0.5"},
-		{[]string{"rsync", "-a", local, "backup@10.1.2.3:/srv/"}, "ip:10.1.2.3"},
-		{[]string{"nmap", "--exclude=10.0.0.9", "10.0.0.5"}, "ip:10.0.0.9 ip:10.0.0.5"},
-		{[]string{"tar", "-cf", local}, ""},
-	} {
-		if g := got(c.argv...); g != c.want {
-			t.Errorf("%q: got %q, want %q", c.argv, g, c.want)
-		}
-	}
-}
 
 func TestOnlyProgramsThatReachOtherMachinesAreChecked(t *testing.T) {
 	if !sendsTraffic(spec.ToolSpec{Name: "curl"}) || !sendsTraffic(spec.ToolSpec{Name: "nmap", ArchetypeID: "probe"}) {
@@ -152,8 +122,8 @@ func TestRunsAreWrittenDownBeforeTheyStart(t *testing.T) {
 	if err := h.Guard(argv); err == nil || !strings.Contains(err.Error(), "audit log") {
 		t.Fatalf("a run started with no line in the log: %v", err)
 	}
-	if _, err := a.begin(store.Entry{Tool: "x"}); err == nil {
-		t.Fatal("begin must fail when the log cannot be written")
+	if _, err := a.gate().Begin(gate.Request{Tool: "x", Argv: []string{"x"}, Unchecked: true}); !errors.Is(err, gate.ErrLog) {
+		t.Fatalf("the gate must refuse when the log cannot be written: %v", err)
 	}
 }
 
