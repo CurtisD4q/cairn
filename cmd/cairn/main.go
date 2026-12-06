@@ -9,7 +9,6 @@ import (
 	"os"
 
 	"github.com/CurtisD4q/min-base/selfinstall"
-	warden "github.com/CurtisD4q/min-warden"
 
 	"github.com/CurtisD4q/cairn/internal/private"
 	"github.com/CurtisD4q/cairn/internal/store"
@@ -23,9 +22,10 @@ func main() {
 		After: "For Emacs, add to your init file: (load \"{data}/cairn.el\")"}, os.Args[1:], os.Stdout, os.Stderr); ok {
 		os.Exit(code)
 	}
-	// A guarded change (Hardening) runs cairn again in the
-	// background to put things back if the change cuts the person off.
-	if warden.HandleArgs(os.Args[1:]) {
+	// A guarded change (Hardening, when it is built in) runs cairn again
+	// in the background to put things back if the change cuts the person
+	// off.
+	if handleGuard(os.Args[1:]) {
 		return
 	}
 	// From here on, what cairn and the programs it starts write is the

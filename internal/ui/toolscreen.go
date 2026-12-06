@@ -9,7 +9,6 @@ import (
 	"github.com/CurtisD4q/min-kit/runner"
 
 	"github.com/CurtisD4q/cairn/internal/gate"
-	"github.com/CurtisD4q/cairn/internal/security"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-base/values"
 	"github.com/CurtisD4q/min-tools/scope"
@@ -596,6 +595,7 @@ func (s *session) sendTo(c *mint.Ctx, i int) {
 		offer values.Value
 		cand  *tools.Candidate
 		kind  string
+		do    func(*mint.Ctx)
 	}
 	var items []mint.Choice
 	acts := map[string]act{}
@@ -613,9 +613,8 @@ func (s *session) sendTo(c *mint.Ctx, i int) {
 			}
 			add("Open in "+cand.Tool.Title+"   "+candText(cand), act{offer: o, cand: &cand, kind: "tool"})
 		}
-		add("Hunt for it in the logs   "+o.Text, act{offer: o, kind: "hunt"})
-		if o.HostText() != "" {
-			add("Save as a machine (connect, tunnel, copy)   "+o.HostText(), act{offer: o, kind: "machine"})
+		for _, p := range s.a.packOffers(o) {
+			add(p.label, act{offer: o, kind: "pack", do: p.do})
 		}
 		add("Add to the case's targets   "+o.Text, act{offer: o, kind: "add"})
 		add("Copy   "+o.Text, act{offer: o, kind: "copy"})
@@ -634,13 +633,18 @@ func (s *session) sendTo(c *mint.Ctx, i int) {
 		}
 	case "copy":
 		c.Copy(a.offer.Text, "the value")
-	case "hunt":
-		c.Push(s.a.huntBuilder(security.HuntFor(a.offer.Text)))
-	case "machine":
-		s.a.saveMachine(c, a.offer)
+	case "pack":
+		a.do(c)
 	case "tool":
 		s.a.openTool(c, a.cand.Tool, a.cand.Input)
 	}
+}
+
+// packOffer is something a page outside the Workbench can do with a value
+// from a result row.
+type packOffer struct {
+	label string
+	do    func(*mint.Ctx)
 }
 
 // candText is what a tool would be pointed at, as the person will see it.

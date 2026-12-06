@@ -1,3 +1,5 @@
+//go:build cairn_defend
+
 package ui
 
 // cairn's siblings: the Mint packs it is built with. Lookout looks for
@@ -35,6 +37,11 @@ import (
 	"github.com/CurtisD4q/cairn/internal/security"
 	"github.com/CurtisD4q/cairn/internal/store"
 )
+
+// The defender pages are built in only with -tags cairn_defend. cairn's
+// own job is to keep an authorised test inside its scope and write it
+// down; looking for intruders on this machine and hardening it is a
+// different job, kept here, whole, for a build that wants it.
 
 // packs are the siblings, set up once.
 type packs struct {
@@ -179,4 +186,19 @@ func (a *App) saveMachine(c *mint.Ctx, v values.Value) {
 		return
 	}
 	c.Toast(fmt.Sprintf("Saved %s; open Machines to connect or tunnel", name))
+}
+
+// packOffers are what the defender pages can do with a value from a
+// result row.
+func (a *App) packOffers(o values.Value) []packOffer {
+	out := []packOffer{{"Hunt for it in the logs   " + o.Text, func(c *mint.Ctx) { c.Push(a.huntBuilder(security.HuntFor(o.Text))) }}}
+	if o.HostText() != "" {
+		out = append(out, packOffer{"Save as a machine (connect, tunnel, copy)   " + o.HostText(), func(c *mint.Ctx) { a.saveMachine(c, o) }})
+	}
+	return out
+}
+
+// packGuide is the Guide's paragraph about the defender pages.
+func packGuide() (head, body string) {
+	return "Look, hunt and harden", "What's wrong runs checks for signs that someone got in, or what others can reach. Threats narrows the logs down to failed logins, logins or administrator commands, step by step. Machines keeps the machines you work on, for ssh and tunnels. Hardening changes accounts, permissions, the firewall and ssh settings, and puts a change back on its own if it cuts you off."
 }

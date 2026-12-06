@@ -1,3 +1,5 @@
+//go:build cairn_defend
+
 package ui
 
 import (
