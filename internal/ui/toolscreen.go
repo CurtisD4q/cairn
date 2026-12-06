@@ -529,9 +529,7 @@ func (s *session) finish() {
 	if s.guard != nil {
 		rep := s.guard()
 		e.Guard, e.Blocked = rep.Text(), rep.Blocked
-		for _, b := range rep.Blocked {
-			s.blocked = append(s.blocked, b)
-		}
+		s.blocked = append(s.blocked, rep.Blocked...)
 		if len(rep.Blocked) > 0 {
 			s.summary += " The guard blocked " + clip(strings.Join(rep.Blocked, ", "), 120) + ": outside the scope."
 		}
