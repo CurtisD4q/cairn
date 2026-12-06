@@ -16,6 +16,6 @@ require (
 )
 
 require (
-	github.com/CurtisD4q/min-contracts v0.0.0-20261204190536-d35a013281ee // indirect
+	github.com/CurtisD4q/min-contracts v0.0.0-20261205003154-370539c5ad12 // indirect
 	github.com/CurtisD4q/min-sys v0.0.0-20261204185653-208e2b03d251 // indirect
 )
