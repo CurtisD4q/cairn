@@ -8,7 +8,7 @@ Built with [pmin](https://github.com/CurtisD4q/pmin): the screens are min-kit, w
 
 ## Screenshots
 
-These use a demo case and test services on the machine itself. They were taken before the menu was slimmed: *What's wrong* and *Threats* are now in the [defender build](#the-defender-pages) only, and so are "Hunt for it" and "Save as a machine" in *Send to*.
+These use a demo case and test services on the machine itself. They were taken before the menu was slimmed: *What's wrong* and *Threats* are now in [`cairn-defend`](#the-defender-pages) only, and so are "Hunt for it" and "Save as a machine" in *Send to*.
 
 | | |
 |---|---|
@@ -44,7 +44,7 @@ Inside cairn, `internal/gate` is the one way a command leaves: it checks the sco
 
 ### The defender pages
 
-Looking after the machine cairn runs on is a different job from testing someone else's, so it is not in the standard build. `make build TAGS=cairn_defend` builds it in:
+Looking after the machine cairn runs on is a different job from testing someone else's, so it is not in the `cairn` command. It is a second command, `cairn-defend` (`make defend`): cairn with these pages added, using the same cases and logs. They live in `internal/defend` and are added through an extension point (`ui.Extension`), so `cairn` itself contains none of their code.
 
 | Page | Module | What cairn adds |
 |---|---|---|
@@ -53,7 +53,7 @@ Looking after the machine cairn runs on is a different job from testing someone 
 | Machines, Keys | min-bridge | Saving a result as a machine, checked against the case's scope |
 | Hardening | min-warden | Its lockout guard, served by cairn itself |
 
-These modules never import an engine, so cairn plugs them in itself (`plug` in `internal/ui/packs.go`): Warden reads and changes the firewall with min-netfilter, and Bridge opens serial consoles with min-serial. They write into the open case's audit log.
+These modules never import an engine, so cairn plugs them in itself (`plug` in `internal/defend`): Warden reads and changes the firewall with min-netfilter, and Bridge opens serial consoles with min-serial. They write into the open case's audit log.
 
 ## Tools in this version
 
@@ -175,7 +175,7 @@ The gate reads the words of a command. It does not yet stand between a program a
 - **Refusals that are wrong.** A bare word is read as a machine's name, so `-X GET` or `-o out.html` can be refused as outside the scope. Write files as `./out.html`; for anything else use `cairn run --override`, which is logged.
 - **Secrets.** Common forms are masked in the log (`--password`, `--token`, `-u user:pass`, a password in a web address, `Authorization` headers, and options a program's description marks as secret). An unusual option may still be written in full, and output kept by `cairn run` is whatever the command printed. Check the log and report before sharing them.
 - **Evidence.** Output is kept for `cairn run` only, not yet for the Workbench or *Programs*.
-- **The defender pages** (in that build only): *What's wrong* may report "fine" when your account cannot read the logs or files, and *Pick out addresses* finds IPv4 addresses only.
+- **The defender pages** (`cairn-defend` only): *What's wrong* may report "fine" when your account cannot read the logs or files, and *Pick out addresses* finds IPv4 addresses only.
 
 A network guard that confines each run to the scope, so these stop depending on reading the command, is the next piece of work.
 
@@ -194,7 +194,6 @@ Not yet done: it has **not been tested with a screen reader or braille display**
 ```
 go work init . ../min-kit    # to build against a local checkout; go.work is git-ignored
 go vet ./... && go test ./...
-go test -tags cairn_defend ./...   # with the defender pages built in
 emacs --batch -L emacs -l emacs/cairn-tests.el -f ert-run-tests-batch-and-exit
 ```
 

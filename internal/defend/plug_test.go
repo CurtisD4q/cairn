@@ -1,6 +1,4 @@
-//go:build cairn_defend
-
-package ui
+package defend
 
 import (
 	"testing"

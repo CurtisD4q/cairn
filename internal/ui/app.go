@@ -5,6 +5,7 @@ package ui
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -14,6 +15,8 @@ import (
 	"github.com/CurtisD4q/cairn/internal/gate"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/min-base/values"
+	"github.com/CurtisD4q/min-tools/action"
+	"github.com/CurtisD4q/min-tools/run"
 )
 
 // Version is cairn's version.
@@ -33,15 +36,53 @@ type App struct {
 	cs   *store.Case
 	ents []store.Entry
 
-	packs *packs
-	in    inside // programs opened inside cairn
+	exec action.Executor // runs the commands that ask a program about itself
+	exts []Extension
+	in   inside // programs opened inside cairn
 }
+
+// Extension adds pages to cairn from outside this package, without this
+// package knowing what they are: the defender pages are one (see package
+// defend). An extension sees the case only through what App exports.
+type Extension struct {
+	// Items are its pages, placed on the menu after Programs.
+	Items func() []mint.HomeItem
+	// Offers are what it can do with a value from a result row.
+	Offers func(values.Value) []Offer
+	// Guide is its paragraph in the Guide: a heading and a body.
+	Guide [2]string
+}
+
+// Offer is one thing to do with a value from a result row.
+type Offer struct {
+	Label string
+	Do    func(*mint.Ctx)
+}
+
+// Extend adds an extension. Call it before Run.
+func (a *App) Extend(e Extension) { a.exts = append(a.exts, e) }
+
+// Record writes one line to the open case's audit log, for an extension.
+// An error means the line is not on disk.
+func (a *App) Record(e store.Entry) error { return a.record(e) }
+
+// LogLen is how many lines of the case's log the screens hold: only what
+// reached the disk.
+func (a *App) LogLen() int { return len(a.entries()) }
+
+// Rules is the open case's scope.
+func (a *App) Rules() []string { _, _, _, rules, _ := a.snapshot(); return rules }
+
+// DataDir is the folder cairn keeps its files in.
+func (a *App) DataDir() string { return filepath.Dir(a.st.Dir()) }
+
+// Exec is how cairn runs a command that only reads.
+func (a *App) Exec() action.Executor { return a.exec }
 
 // New opens the store's current case, making one called "default" if there is
 // none.
 func New(st *store.Store) (*App, error) {
-	a := &App{st: st}
-	a.setupPacks()
+	a := &App{st: st, exec: run.Local{}}
 	name := st.Current()
 	if name == "" {
 		if names := st.List(); len(names) > 0 {
@@ -255,7 +296,11 @@ func (a *App) Items() []mint.HomeItem {
 		{Icon: "◇", Label: "Case", Desc: "Targets, scope and notes", Open: a.caseScreen},
 		{Icon: "▤", Label: "Programs", Desc: "Every Mint program on this computer, in groups: choose one, then open it", Open: a.programsScreen},
 	}
-	items = append(items, a.packItems()...)
+	for _, e := range a.exts {
+		if e.Items != nil {
+			items = append(items, e.Items()...)
+		}
+	}
 	return append(items,
 		mint.HomeItem{Icon: "≡", Label: "Audit log", Desc: "Everything done in this case, by every part of cairn", Open: a.logScreen},
 		mint.HomeItem{Icon: "i", Label: "Guide", Desc: "A short guide, in plain words", Open: a.guide},

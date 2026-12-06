@@ -23,8 +23,10 @@ func (a *App) guide() *mint.Screen {
 		{"Pick a tool and choose Run", "Each tool explains itself beside its controls, and shows the exact command it will run, so you can see what is happening and learn from it."},
 		{"Send results on", "Select a row in the results. You can open it in another tool, add it to the case, or copy it. A port found by a scan can go straight to a web check."},
 	}
-	if head, body := packGuide(); head != "" {
-		steps = append(steps, [2]string{head, body})
+	for _, e := range a.exts {
+		if e.Guide[0] != "" {
+			steps = append(steps, e.Guide)
+		}
 	}
 	steps = append(steps,
 		[2]string{"Any program, in the Mint layout", "Programs opens any command-line program inside cairn: its options, the exact command, Run and what came back, in panes. Type a name with Open a program, or choose one from the groups. For programs that reach other machines, every command is checked against the case's scope first. It is refused if a target is outside the scope, or if cairn cannot see which machine it reaches. Every run goes in the audit log."},

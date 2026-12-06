@@ -42,7 +42,7 @@ func (a *App) keptDir() string {
 // findPrograms gathers every source: cairn's own kept programs first, then
 // min-wr's, then Mint programs on the PATH-like folders.
 func (a *App) findPrograms() []programs.Program {
-	found := programs.Find(context.Background(), a.packs.exec, programs.Dirs())
+	found := programs.Find(context.Background(), a.exec, programs.Dirs())
 	return programs.Merge(
 		programs.Kept(a.keptDir(), "cairn"),
 		programs.Kept(programs.WrapperDir(), "min-wr"),

@@ -613,8 +613,13 @@ func (s *session) sendTo(c *mint.Ctx, i int) {
 			}
 			add("Open in "+cand.Tool.Title+"   "+candText(cand), act{offer: o, cand: &cand, kind: "tool"})
 		}
-		for _, p := range s.a.packOffers(o) {
-			add(p.label, act{offer: o, kind: "pack", do: p.do})
+		for _, e := range s.a.exts {
+			if e.Offers == nil {
+				continue
+			}
+			for _, p := range e.Offers(o) {
+				add(p.Label, act{offer: o, kind: "ext", do: p.Do})
+			}
 		}
 		add("Add to the case's targets   "+o.Text, act{offer: o, kind: "add"})
 		add("Copy   "+o.Text, act{offer: o, kind: "copy"})
@@ -633,18 +638,11 @@ func (s *session) sendTo(c *mint.Ctx, i int) {
 		}
 	case "copy":
 		c.Copy(a.offer.Text, "the value")
-	case "pack":
+	case "ext":
 		a.do(c)
 	case "tool":
 		s.a.openTool(c, a.cand.Tool, a.cand.Input)
 	}
-}
-
-// packOffer is something a page outside the Workbench can do with a value
-// from a result row.
-type packOffer struct {
-	label string
-	do    func(*mint.Ctx)
 }
 
 // candText is what a tool would be pointed at, as the person will see it.

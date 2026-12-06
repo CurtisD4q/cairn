@@ -161,9 +161,6 @@ func TestEveryScreenDrawsAtSmallSizes(t *testing.T) {
 				return scr.FrameText(h, w)
 			}
 		}
-		for name, draw := range packScreens(a, h, w) {
-			screens[name] = draw
-		}
 		for _, tool := range tools.All() {
 			tool := tool
 			screens[tool.ID] = func() string { return a.toolScreen(tool, a.startInput(tool)).FrameText(h, w) }
@@ -491,7 +488,7 @@ func TestHomeIsTheStandardMenu(t *testing.T) {
 	for _, it := range a.Items() {
 		labels = append(labels, it.Label)
 	}
-	if got, want := strings.Join(labels, ","), "Workbench,Case,Programs,"+packPages+"Audit log,Guide"; got != want {
+	if got, want := strings.Join(labels, ","), "Workbench,Case,Programs,Audit log,Guide"; got != want {
 		t.Fatal(got)
 	}
 }
