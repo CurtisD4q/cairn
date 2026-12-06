@@ -50,6 +50,11 @@ func Report(c *store.Case, entries []store.Entry, now time.Time) string {
 	b.WriteString("\n```\n")
 	for _, e := range entries {
 		fmt.Fprintf(&b, "%s  %s\n", e.Time.UTC().Format("15:04:05"), strings.ReplaceAll(tools.Quote(e.Argv), "```", "'''"))
+		if e.SHA256 != "" {
+			// The saved output and its hash: the file can be checked
+			// against this line, and this line against the log.
+			fmt.Fprintf(&b, "          output %s  sha256 %s\n", e.Output, e.SHA256)
+		}
 	}
 	b.WriteString("```\n")
 	return hideHome(b.String())

@@ -61,6 +61,9 @@ type Store struct {
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
 
+// runRE is a run's id, as the gate makes them: safe as a file name.
+var runRE = regexp.MustCompile(`^[a-z0-9]{6,32}$`)
+
 // ErrName is returned for a case name that is not a short word of letters,
 // digits, dashes and underscores.
 var ErrName = errors.New("a case name is 1 to 40 letters, digits, - or _, starting with a letter or digit")

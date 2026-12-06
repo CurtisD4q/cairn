@@ -182,7 +182,7 @@ func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
 	shown := func(argv []string) string { return gate.Line(gate.Mask(argv, secrets)) }
 	guard := func(argv []string) error {
 		cmd := shown(argv)
-		run, err := a.gate().Begin(gate.Request{Tool: label(sp), Argv: argv, Shown: []string{cmd}, Network: network})
+		run, err := a.gate().Begin(gate.Request{Tool: label(sp), Argv: argv, Shown: []string{cmd}, Secrets: secrets, Network: network})
 		if err != nil {
 			return err
 		}
@@ -198,7 +198,7 @@ func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
 		run := ids.take(cmd)
 		if run == nil {
 			// A command the kit ran without asking first: still written down.
-			d := a.gate().Check(gate.Request{Tool: label(sp), Argv: r.Argv, Network: network, Override: true})
+			d := a.gate().Check(gate.Request{Tool: label(sp), Argv: r.Argv, Secrets: secrets, Network: network, Override: true})
 			a.record(store.Entry{Time: r.Started, Tool: label(sp), Argv: []string{cmd}, Target: d.Target, Scope: d.Scope,
 				Exit: o.Exit, Seconds: o.Seconds, Error: o.Error})
 			return

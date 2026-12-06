@@ -44,10 +44,18 @@ type Request struct {
 	// Shown is what the log keeps in place of Argv, when the two differ
 	// (secrets masked, or one quoted line). Empty: Argv, masked.
 	Shown []string
+	// Secrets are options this program takes a secret after, beyond the
+	// common ones the gate knows. Their values are never read as targets
+	// and never written down.
+	Secrets []string
 	// Network says the program reaches other machines. Its targets must
 	// be in scope, and a command whose targets cairn cannot see is
 	// refused.
 	Network bool
+	// Named is for a program cairn knows nothing about: the targets its
+	// command names are judged as a network program's are, but a command
+	// that names none is let through.
+	Named bool
 	// Target, when set, is the one machine this run reaches, already
 	// known to the caller (a Workbench tool). The command line is then
 	// not searched.
@@ -63,8 +71,8 @@ type Request struct {
 	Override bool
 }
 
-// Refusal is why a command was not started. It has been written to the
-// log already, unless Logged is false.
+// Refusal is why a command was not started. Begin writes it to the log
+// before returning it.
 type Refusal struct {
 	Target string
 	Status scope.Status
@@ -128,8 +136,8 @@ func (g *Gate) Check(req Request) Decision {
 		}
 		return d
 	}
-	found := Targets(req.Argv)
-	if !req.Network {
+	found := req.found()
+	if !req.Network && !req.Named {
 		// A program that reaches no other machine: its words are not
 		// judged, but the first thing that looks like a machine is noted.
 		d := Decision{Scope: scopeLocal}
@@ -150,7 +158,7 @@ func (g *Gate) Check(req Request) Decision {
 		}
 	}
 	switch {
-	case d.Refusal != nil:
+	case d.Refusal != nil || !req.Network:
 	case len(found.Unknown) > 0:
 		d.Refusal = &Refusal{Target: found.Unknown[0], Status: scope.OutScope, Unseen: true,
 			Reason: fmt.Sprintf("cairn cannot tell which machines %q means, so %s was not run. Name each target as an address, a network, a name or a web address", clip(found.Unknown[0], 60), name)}
@@ -164,6 +172,35 @@ func (g *Gate) Check(req Request) Decision {
 		d.Scope, d.Refusal = refusedText(d.Refusal), nil
 	}
 	return d
+}
+
+// found is what the command names, with secrets left out: a password is
+// not a machine, and must not be written down as one.
+func (req Request) found() Found {
+	shown := Mask(req.Argv, req.Secrets)
+	argv := append([]string(nil), req.Argv...)
+	for i := range argv {
+		// A web address keeps its place (its host is still a target);
+		// any other word that holds a secret is passed over.
+		if shown[i] != argv[i] && !strings.Contains(argv[i], "://") {
+			argv[i] = "-"
+		}
+	}
+	f := Targets(argv)
+	kept := f.Targets[:0]
+	for _, t := range f.Targets {
+		// For a program cairn knows nothing about, a bare word (grep
+		// "error") is far more likely an ordinary argument than a
+		// machine's name. A known network program's bare words are
+		// names (ssh web1).
+		if !req.Network && t.From == "" && t.Value.Kind == values.Domain && !strings.Contains(t.Value.Text, ".") {
+			continue
+		}
+		t.Text = hideUserInfo(t.Text)
+		kept = append(kept, t)
+	}
+	f.Targets = kept
+	return f
 }
 
 func refusalFor(name, target string, st scope.Status, rules []string, maybeFile bool) *Refusal {
@@ -187,7 +224,7 @@ func (g *Gate) Begin(req Request) (*Run, error) {
 	d := g.Check(req)
 	shown := req.Shown
 	if len(shown) == 0 {
-		shown = Mask(req.Argv, nil)
+		shown = Mask(req.Argv, req.Secrets)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
 	if d.Refusal != nil {

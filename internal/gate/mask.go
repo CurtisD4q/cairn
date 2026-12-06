@@ -69,11 +69,11 @@ func maskWord(a string, isSecret func(string) bool) string {
 	if loc := secretHeader.FindStringIndex(a); loc != nil {
 		return a[:loc[1]] + " " + masked
 	}
-	if userInfo.MatchString(a) {
-		return userInfo.ReplaceAllString(a, "${1}"+masked+"@")
-	}
-	return a
+	return hideUserInfo(a)
 }
+
+// hideUserInfo masks the password in a web address that carries one.
+func hideUserInfo(s string) string { return userInfo.ReplaceAllString(s, "${1}"+masked+"@") }
 
 func maskAfterColon(a string) string {
 	if user, _, ok := strings.Cut(a, ":"); ok {

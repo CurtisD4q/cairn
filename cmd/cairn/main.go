@@ -10,6 +10,7 @@ import (
 
 	"github.com/CurtisD4q/min-base/selfinstall"
 
+	"github.com/CurtisD4q/cairn/internal/cli"
 	"github.com/CurtisD4q/cairn/internal/private"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/ui"
@@ -48,6 +49,11 @@ func run(st *store.Store) int {
 	// been changed, or print its head to keep somewhere else.
 	if len(os.Args) > 1 && os.Args[1] == "audit" {
 		return auditCommand(st, os.Args[2:])
+	}
+	// cairn run -- COMMAND: any command, from the person's own shell,
+	// through the same gate and into the same log as the screens.
+	if len(os.Args) > 1 && os.Args[1] == "run" {
+		return cli.Run(st, os.Args[2:], cli.Streams{In: os.Stdin, Out: os.Stdout, Err: os.Stderr})
 	}
 	a, err := ui.New(st)
 	if err != nil {

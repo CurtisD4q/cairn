@@ -2,6 +2,7 @@ package gate
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -202,9 +203,48 @@ func TestSecretsStayOutOfTheLog(t *testing.T) {
 	if got[2] != "Authorization: ••••••" {
 		t.Errorf("%q", got)
 	}
+	// A secret is not read as a machine either, in scope or refused.
 	l := &log{rules: []string{"10.0.0.0/24"}}
-	l.gate().Begin(Request{Tool: "curl", Argv: []string{"curl", "-u", "alice:hunter2", "http://10.0.0.5/"}, Network: true})
-	if s := strings.Join(l.lines[0].Argv, " "); strings.Contains(s, "hunter2") {
-		t.Errorf("the log holds the password: %s", s)
+	for _, argv := range [][]string{
+		{"curl", "-u", "alice:hunter2", "http://10.0.0.5/"},
+		{"curl", "http://alice:hunter2@10.0.0.5/"},
+		{"hydra", "--password", "hunter2", "10.0.0.5"},
+		{"hydra", "--password=hunter2", "8.8.8.8"},
+		{"curl", "http://alice:hunter2@8.8.8.8/"},
+	} {
+		_, err := l.gate().Begin(Request{Tool: argv[0], Argv: argv, Network: true})
+		if want := strings.Contains(strings.Join(argv, " "), "8.8.8.8"); (err != nil) != want {
+			t.Errorf("%q: %v", argv, err)
+		}
+	}
+	for _, e := range l.lines {
+		if s := fmt.Sprintf("%+v", e); strings.Contains(s, "hunter2") {
+			t.Errorf("the log holds the password: %s", s)
+		}
+	}
+}
+
+// A program cairn knows nothing about is held to the machines it names,
+// and its ordinary words are not taken for machines.
+func TestAnUnknownProgramIsHeldToWhatItNames(t *testing.T) {
+	l := &log{rules: []string{"10.0.0.0/24", "*.lab.test"}}
+	// A script that is here is a file, not a machine.
+	t.Chdir(t.TempDir())
+	os.WriteFile("exploit.py", nil, 0o600)
+	for _, c := range []struct {
+		argv []string
+		ok   bool
+	}{
+		{[]string{"grep", "-r", "error", "."}, true},
+		{[]string{"python3", "exploit.py", "--target", "10.0.0.5"}, true},
+		{[]string{"python3", "exploit.py", "web.lab.test"}, true},
+		{[]string{"python3", "exploit.py", "8.8.8.8"}, false},
+		{[]string{"./scan", "http://example.com/"}, false},
+		{[]string{"./scan", "192.168.1.*"}, false},
+	} {
+		_, err := l.gate().Begin(Request{Tool: c.argv[0], Argv: c.argv, Named: true})
+		if (err == nil) != c.ok {
+			t.Errorf("%q: %v", c.argv, err)
+		}
 	}
 }

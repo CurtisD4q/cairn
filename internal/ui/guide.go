@@ -28,6 +28,7 @@ func (a *App) guide() *mint.Screen {
 	}
 	steps = append(steps,
 		[2]string{"Any program, in the Mint layout", "Programs opens any command-line program inside cairn: its options, the exact command, Run and what came back, in panes. Type a name with Open a program, or choose one from the groups. For programs that reach other machines, every command is checked against the case's scope first. It is refused if a target is outside the scope, or if cairn cannot see which machine it reaches. Every run goes in the audit log."},
+		[2]string{"From your own shell", "Outside cairn, put cairn run -- in front of any command: cairn run -- nmap -sV 10.0.0.5. It goes through the same scope check, into the same case and log, and what it prints is kept with the case."},
 		[2]string{"Everything is recorded", "The Audit log lists everything done in the case, by every part of cairn: each command, when it ran, and whether it was in scope or agreed to. A run is written down before it starts. Save a report from the Case screen when you are done."},
 	)
 	for i, st := range steps {
