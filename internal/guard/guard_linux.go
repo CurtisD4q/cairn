@@ -270,8 +270,14 @@ func supervise(policyFile string, argv []string) int {
 func superviseWith(p Policy, argv []string) int {
 	rep := &Report{}
 	defer func() {
-		if b, err := json.Marshal(rep); err == nil {
-			os.WriteFile(p.Report, b, 0o600)
+		// Without the report cairn says "the guard left no report"; say why
+		// here, where the cause is known.
+		b, err := json.Marshal(rep)
+		if err == nil {
+			err = os.WriteFile(p.Report, b, 0o600)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "cairn: the guard's report could not be written:", err)
 		}
 	}()
 
