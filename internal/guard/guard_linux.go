@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strconv"
@@ -72,13 +73,30 @@ func privileged(path string) bool {
 	if err != nil {
 		return false
 	}
-	if st.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0 {
-		return os.Geteuid() != 0 // root loses nothing
+	if os.Geteuid() == 0 {
+		return false // root loses nothing
 	}
+	special := st.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0
 	if n, err := syscall.Getxattr(path, "security.capability", nil); err == nil && n > 0 {
-		return os.Geteuid() != 0
+		special = true
 	}
-	return false
+	// ping has its privileges for one thing, and where the system lets
+	// this user send pings without them it works under the guard.
+	if special && filepath.Base(path) == "ping" {
+		b, _ := os.ReadFile("/proc/sys/net/ipv4/ping_group_range")
+		return !pingAllowed(string(b), os.Getegid())
+	}
+	return special
+}
+
+// pingAllowed reads the kernel's ping_group_range ("low high") and
+// reports whether group gid may open a ping socket.
+func pingAllowed(groupRange string, gid int) bool {
+	var lo, hi int
+	if n, _ := fmt.Sscanf(strings.TrimSpace(groupRange), "%d %d", &lo, &hi); n != 2 {
+		return false
+	}
+	return lo <= gid && gid <= hi
 }
 
 // ── The filter ─────────────────────────────────────────────────────────
@@ -115,16 +133,13 @@ type sockFprog struct {
 
 // filter pauses connect, sendmsg, sendmmsg, and sendto when it names an
 // address, for the supervisor to judge. Everything else runs as usual,
-// except link-layer (packet) sockets, which cannot be made (frames
-// written to one carry no address a judge could read), io_uring (a way to connect that the filter cannot see), which
+// except io_uring (a way to connect that the filter cannot see), which
 // reports itself as unavailable so programs fall back, and calls made
 // through another architecture's table, which are refused.
 func filter() []sockFilter {
 	const (
 		offNr      = 0
 		offArch    = 4
-		offArg0Lo  = 16
-		afPacket   = 17
 		offArg4Lo  = 16 + 4*8
 		offArg4Hi  = offArg4Lo + 4
 		x32Marker  = 0x40000000
@@ -145,12 +160,6 @@ func filter() []sockFilter {
 		{sockFilter: sockFilter{code: bpfJeq, k: auditArch}, f: labelDeny},
 		{sockFilter: sockFilter{code: bpfLdWAbs, k: offNr}},
 		{sockFilter: sockFilter{code: bpfJge, k: x32Marker}, t: labelDeny},
-		// socket(AF_PACKET, …) is refused; any other socket goes on (the
-		// three instructions after the test are skipped).
-		{sockFilter: sockFilter{code: bpfJeq, k: nrSocket, jf: 3}},
-		{sockFilter: sockFilter{code: bpfLdWAbs, k: offArg0Lo}},
-		{sockFilter: sockFilter{code: bpfJeq, k: afPacket}, t: labelDeny},
-		{sockFilter: sockFilter{code: bpfLdWAbs, k: offNr}},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrConnect}, t: labelNotify},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrSendmsg}, t: labelNotify},
 		{sockFilter: sockFilter{code: bpfJeq, k: nrSendmmsg}, t: labelNotify},
@@ -254,6 +263,11 @@ func supervise(policyFile string, argv []string) int {
 		fmt.Fprintln(os.Stderr, "cairn: the guard's policy could not be read, so the command was not run.")
 		return 126
 	}
+	return superviseWith(p, argv)
+}
+
+// superviseWith runs argv under policy p and writes the report.
+func superviseWith(p Policy, argv []string) int {
 	rep := &Report{}
 	defer func() {
 		if b, err := json.Marshal(rep); err == nil {
@@ -261,7 +275,7 @@ func supervise(policyFile string, argv []string) int {
 		}
 	}()
 
-	path, err := exec.LookPath(argv[0])
+	path, err := lookReal(argv[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cairn: %s could not be run: %v\n", argv[0], err)
 		rep.Why = "the command was not found"
@@ -337,6 +351,9 @@ func supervise(policyFile string, argv []string) int {
 	err = cmd.Wait()
 	if j != nil {
 		rep.Blocked, rep.Allowed = j.result()
+		j.mu.Lock()
+		rep.Raw = j.raw
+		j.mu.Unlock()
 		if len(rep.Blocked) > 0 {
 			fmt.Fprintf(os.Stderr, "cairn: the guard blocked %s (outside the scope).\n", strings.Join(rep.Blocked, ", "))
 		}
@@ -394,6 +411,7 @@ type judge struct {
 	mu      sync.Mutex
 	blocked map[string]bool
 	allowed int
+	raw     bool // link-layer frames were sent, unjudged
 }
 
 func newJudge(p Policy) *judge {
@@ -592,9 +610,18 @@ func (j *judge) address(sa []byte) bool {
 		ok := j.allow(a, port)
 		j.note(ok, net.JoinHostPort(a.String(), strconv.Itoa(port)))
 		return ok
+	case syscall.AF_PACKET:
+		// A link-layer frame (a root scanner on its own network: nmap's
+		// ARP and Ethernet sends). It carries no address to judge, and a
+		// scanner run as root cannot work without these sockets, so it
+		// is let through and the report says the guard did not judge it.
+		j.mu.Lock()
+		j.raw = true
+		j.mu.Unlock()
+		return true
 	}
-	// A family the guard cannot read an address from (raw link-layer
-	// frames, say): refused, and said so.
+	// Any other family the guard cannot read an address from: refused,
+	// and said so.
 	j.note(false, "a kind of socket the guard cannot read")
 	return false
 }

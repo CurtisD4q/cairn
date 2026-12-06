@@ -131,26 +131,6 @@ func TestTheFilterIsWellFormed(t *testing.T) {
 	}
 }
 
-// A link-layer socket cannot be made under the guard: frames written to
-// one carry no address to judge.
-func TestNoLinkLayerSockets(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not installed")
-	}
-	text, _, _ := guarded(t, Policy{}, "python3", "-c", `
-import socket
-try:
-    socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
-    print("made")
-except OSError as e:
-    print("refused", e.errno)
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); print("ordinary ok")
-`)
-	if !strings.Contains(text, "refused 1") || !strings.Contains(text, "ordinary ok") {
-		t.Errorf("%s", text)
-	}
-}
-
 // A program installed with privileges of its own is not put under the
 // guard, which would take them away and break it.
 func TestAPrivilegedProgramIsNotWrapped(t *testing.T) {
@@ -165,5 +145,22 @@ func TestAPrivilegedProgramIsNotWrapped(t *testing.T) {
 	}
 	if _, _, ok, why := Wrap(os.Args[0], []string{prog}, Policy{}); ok || !strings.Contains(why, "privileges of its own") {
 		t.Errorf("ok=%v why=%q", ok, why)
+	}
+}
+
+func TestPingIsGuardedWhereTheSystemAllowsItWithoutPrivileges(t *testing.T) {
+	for _, c := range []struct {
+		groups string
+		gid    int
+		want   bool
+	}{
+		{"0\t2147483647\n", 1000, true},
+		{"1\t0\n", 1000, false}, // the kernel's "no one"
+		{"100 200", 1000, false},
+		{"", 1000, false},
+	} {
+		if got := pingAllowed(c.groups, c.gid); got != c.want {
+			t.Errorf("%q gid %d: %v", c.groups, c.gid, got)
+		}
 	}
 }

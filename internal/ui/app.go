@@ -13,6 +13,7 @@ import (
 	"github.com/CurtisD4q/min-kit/runner"
 
 	"github.com/CurtisD4q/cairn/internal/gate"
+	"github.com/CurtisD4q/cairn/internal/guard"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/min-base/values"
 	"github.com/CurtisD4q/min-tools/action"
@@ -37,10 +38,11 @@ type App struct {
 	ents []store.Entry
 	seen int64 // the log file's size when ents was read
 
-	exec action.Executor // runs the commands that ask a program about itself
-	self string          // cairn's own executable, for the network guard ("" = no guard)
-	exts []Extension
-	in   inside // programs opened inside cairn
+	exec  action.Executor // runs the commands that ask a program about itself
+	self  string          // cairn's own executable, for the network guard ("" = no guard)
+	shims *guard.Shims    // the guard for programs whose own screens start them (nil = none)
+	exts  []Extension
+	in    inside // programs opened inside cairn
 }
 
 // Extension adds pages to cairn from outside this package, without this
@@ -67,7 +69,14 @@ func (a *App) Extend(e Extension) { a.exts = append(a.exts, e) }
 // EnableGuard turns on the network guard for runs from the Workbench:
 // self is cairn's own executable, which the guard runs again as its
 // supervisor.
-func (a *App) EnableGuard(self string) { a.self = self }
+func (a *App) EnableGuard(self string) {
+	a.self = self
+	// Programs opened inside cairn are started by their own screens, by
+	// name: stand-ins on the PATH put the guard around them.
+	if s, err := guard.NewShims(self); err == nil {
+		a.shims = s
+	}
+}
 
 // Record writes one line to the open case's audit log, for an extension.
 // An error means the line is not on disk.

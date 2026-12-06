@@ -17,7 +17,6 @@ package guard
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 )
 
@@ -44,6 +43,10 @@ type Report struct {
 	Blocked []string `json:"blocked,omitempty"`
 	// Allowed counts the connections and addressed sends let through.
 	Allowed int `json:"allowed"`
+	// Raw says link-layer frames were sent (a scanner run as root on its
+	// own network). They carry no address, so the guard let them through
+	// unjudged.
+	Raw bool `json:"raw,omitempty"`
 }
 
 // Text is the report as one phrase for the log.
@@ -53,6 +56,9 @@ func (r Report) Text() string {
 		return "off: " + r.Why
 	case !r.On:
 		return "off"
+	}
+	if r.Raw {
+		return "on, but link-layer frames were sent, which it cannot judge"
 	}
 	return "on"
 }
@@ -71,7 +77,7 @@ func Wrap(self string, argv []string, p Policy) (wrapped []string, report func()
 	if ok, why := Supported(); !ok {
 		return nil, nil, false, why
 	}
-	if path, err := exec.LookPath(argv[0]); err == nil && privileged(path) {
+	if path, err := lookReal(argv[0]); err == nil && privileged(path) {
 		return nil, nil, false, argv[0] + " is installed with privileges of its own, which the guard would take away"
 	}
 	// The scratch files go in cairn's private temporary folder.

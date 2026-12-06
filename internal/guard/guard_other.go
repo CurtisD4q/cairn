@@ -9,5 +9,7 @@ func Supported() (bool, string) {
 
 func privileged(string) bool { return false }
 
+func superviseWith(Policy, []string) int { return 2 }
+
 // Main is the guard's own modes; there are none here.
 func Main([]string) int { return 2 }

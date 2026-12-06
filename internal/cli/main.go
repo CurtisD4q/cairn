@@ -32,6 +32,11 @@ func Main(p Program) {
 	if guard.IsCall(os.Args[1:]) {
 		os.Exit(guard.Main(os.Args[1:]))
 	}
+	// Started under another program's name, as its stand-in (see
+	// guard.Shims): guard that program, or be it.
+	if guard.IsShim(os.Args[0]) {
+		os.Exit(guard.ShimMain(os.Args))
+	}
 	// `cairn install` puts this program on the PATH, with cairn.el beside
 	// it; `cairn uninstall` takes them off again.
 	if ok, code := selfinstall.Handle(selfinstall.Program{Name: p.Name, Files: []string{"emacs/cairn.el"},
