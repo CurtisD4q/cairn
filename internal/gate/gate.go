@@ -15,6 +15,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +93,12 @@ var ErrLog = errors.New("the audit log could not be written")
 type Run struct {
 	ID    string
 	entry store.Entry
+	// Confine says the run is one to hold to the scope at the network
+	// too: it was judged, and the person did not override the answer.
+	Confine bool
+	// Hosts are the names the run was let through for. Their addresses
+	// are part of what it may reach.
+	Hosts []string
 }
 
 // Decision is what the gate would do with a request, before anything is
@@ -102,6 +109,9 @@ type Decision struct {
 	// Target and Scope are what the log line will say.
 	Target string
 	Scope  string
+	// Confine and Hosts are as in Run.
+	Confine bool
+	Hosts   []string
 }
 
 // Scope texts for the log.
@@ -130,7 +140,7 @@ func (g *Gate) Check(req Request) Decision {
 	}
 	if req.Target != nil {
 		v := scope.Check(rules, *req.Target)
-		d := Decision{Target: req.Target.Text, Scope: v.Status.String()}
+		d := Decision{Target: req.Target.Text, Scope: v.Status.String(), Confine: !req.Override, Hosts: hostNames(*req.Target)}
 		if v.Status != scope.InScope && !req.Override {
 			d.Refusal = refusalFor(name, req.Target.Text, v.Status, rules, false)
 		}
@@ -146,7 +156,12 @@ func (g *Gate) Check(req Request) Decision {
 		}
 		return d
 	}
-	d := Decision{Scope: scopeNone}
+	d := Decision{Scope: scopeNone, Confine: !req.Override}
+	for _, t := range found.Targets {
+		if !t.span() {
+			d.Hosts = append(d.Hosts, hostNames(t.Value)...)
+		}
+	}
 	if len(found.Targets) > 0 {
 		d.Target, d.Scope = found.Targets[0].Text, scope.InScope.String()
 	}
@@ -238,7 +253,7 @@ func (g *Gate) Begin(req Request) (*Run, error) {
 	if err := g.Record(e); err != nil {
 		return nil, fmt.Errorf("%s was not run: %w (%v)", req.Tool, ErrLog, err)
 	}
-	return &Run{ID: e.Run, entry: e}, nil
+	return &Run{ID: e.Run, entry: e, Confine: d.Confine, Hosts: d.Hosts}, nil
 }
 
 func refusedText(r *Refusal) string {
@@ -258,6 +273,10 @@ type Outcome struct {
 	// kept, and its hash.
 	Output string
 	SHA256 string
+	// Guard and Blocked are what the network guard reported, if the run
+	// was put under it.
+	Guard   string
+	Blocked []string
 }
 
 // End writes the line with how the run ended, tied to the line Begin
@@ -268,7 +287,21 @@ func (g *Gate) End(r *Run, o Outcome) error {
 	e.Time = time.Now().UTC().Truncate(time.Second)
 	e.Exit, e.Seconds, e.Findings, e.Error = o.Exit, o.Seconds, o.Findings, o.Error
 	e.Output, e.SHA256 = o.Output, o.SHA256
+	e.Guard, e.Blocked = o.Guard, o.Blocked
 	return g.Record(e)
+}
+
+// hostNames is the name a target is reached by, if it is a name and not
+// an address.
+func hostNames(v values.Value) []string {
+	h := v.HostText()
+	if h == "" {
+		return nil
+	}
+	if _, err := netip.ParseAddr(h); err == nil {
+		return nil
+	}
+	return []string{h}
 }
 
 // Line is a command as one quoted line, for the log and for messages.

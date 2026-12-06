@@ -7,6 +7,7 @@ import (
 	"github.com/CurtisD4q/min-base/selfinstall"
 	"github.com/CurtisD4q/min-tools/audit"
 
+	"github.com/CurtisD4q/cairn/internal/guard"
 	"github.com/CurtisD4q/cairn/internal/private"
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/ui"
@@ -26,6 +27,11 @@ type Program struct {
 
 // Main is the whole command: it does not return.
 func Main(p Program) {
+	// The network guard runs cairn again as its own helper: that call is
+	// nothing but the guard, and must not open a store or a screen.
+	if guard.IsCall(os.Args[1:]) {
+		os.Exit(guard.Main(os.Args[1:]))
+	}
 	// `cairn install` puts this program on the PATH, with cairn.el beside
 	// it; `cairn uninstall` takes them off again.
 	if ok, code := selfinstall.Handle(selfinstall.Program{Name: p.Name, Files: []string{"emacs/cairn.el"},
@@ -62,12 +68,16 @@ func serve(st *store.Store, p Program) int {
 	// cairn run -- COMMAND: any command, from the person's own shell,
 	// through the same gate and into the same log as the screens.
 	if len(os.Args) > 1 && os.Args[1] == "run" {
-		return Run(st, os.Args[2:], Streams{In: os.Stdin, Out: os.Stdout, Err: os.Stderr})
+		self, _ := os.Executable()
+		return Run(st, os.Args[2:], Streams{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Self: self})
 	}
 	a, err := ui.New(st)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cairn:", err)
 		return 1
+	}
+	if self, err := os.Executable(); err == nil {
+		a.EnableGuard(self)
 	}
 	if p.Attach != nil {
 		p.Attach(a)

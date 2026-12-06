@@ -28,8 +28,9 @@ These use a demo case and test services on the machine itself. They were taken b
 ## What it does
 
 - **One case, one target.** Type a target once. Every tool starts with it, in the form that tool needs (an address for `ping`, a web address for `curl`).
-- **Scope first.** List the networks, addresses and domains you may test. Every run goes through one gate. For Port scan, Trace the route, Is it up? and Web headers, cairn checks the target and asks you to confirm. No scope set: it asks first. Outside it: you must type the target to go ahead, and the override is recorded. Name records and Who owns it are look-ups and are not scope-checked. [Programs](#programs) and [`cairn run`](#from-your-own-shell-cairn-run) refuse what is outside the scope. Read [Known limits](#known-limits) before relying on it.
+- **Scope first.** List the networks, addresses and domains you may test. Every run goes through one gate. For Port scan, Trace the route, Is it up? and Web headers, cairn checks the target and asks you to confirm. No scope set: it asks first. Outside it: you must type the target to go ahead, and the override is recorded. Name records and Who owns it are look-ups and are not scope-checked. [Programs](#programs) and [`cairn run`](#from-your-own-shell-cairn-run) refuse what is outside the scope. Read [The network guard](#the-network-guard) and [Known limits](#known-limits) before relying on it.
 - **Send results on.** Select a row in a result (an open port, an IP in a trace, a name server) and open it in another tool, add it to the case, or copy it.
+- **A guard at the network.** Workbench tools and `cairn run` are held to the scope where they connect, not only in what their command line says: a redirect, a proxy from a config file or an address inside a script is refused at the connection, and the log lists what was blocked. No root is needed. See [The network guard](#the-network-guard).
 - **From your own shell.** `cairn run -- nmap -sV 10.0.0.5` runs any command through the same gate, into the same case and log, and keeps what it printed with its hash in the log.
 - **Programs, in the Mint layout.** *Programs* opens a command-line program inside cairn: its options, the exact command, Run and what came back, in panes. For programs that reach other machines, every command must name targets cairn can read, all in the case's scope.
 - **Plain words, exact command.** Tools explain their choices and show the command, so you can see and learn what is being run.
@@ -40,7 +41,7 @@ These use a demo case and test services on the machine itself. They were taken b
 
 cairn is a program built with pmin (tier `example` in `pmin.json`). The screens come from min-kit; the values, wording, scope rules and the chained log from min-base and min-tools; *Programs* is min-wrap, held to the case's scope.
 
-Inside cairn, `internal/gate` is the one way a command leaves: it checks the scope, writes the log line, and only then lets the caller run it. The screens and `cairn run` all go through it. `internal/store` is the only package that knows where and how cases, logs and saved output are kept.
+Inside cairn, `internal/gate` is the one way a command leaves: it checks the scope, writes the log line, and only then lets the caller run it. The screens and `cairn run` all go through it. `internal/guard` then holds the run to the scope while it runs; callers hand it a policy and get a report back, and know nothing of how it works. `internal/store` is the only package that knows where and how cases, logs and saved output are kept.
 
 ### The defender pages
 
@@ -96,12 +97,31 @@ The command runs as it would without cairn, in your terminal, after going throug
 
 - **Scope.** A program cairn knows reaches other machines is held to the same rules as in *Programs*. Any other program is held to the machines its command names, and runs if it names none.
 - **The log.** The run is written to the case's audit log before it starts, and again with how it ended. Secrets on the command line are masked.
+- **The network guard** confines the command and everything it starts to the scope (see below). `--override` turns it off for that run, since going outside is what you asked for.
 - **Evidence.** What the command prints is kept in the case (up to 100 MB a run), and its SHA-256 goes in the log line and the report. The log's chain vouches for the hash, and the hash for the file.
 - **Refused** commands exit with status 3 and nothing is run. Otherwise `cairn run` exits as the command did.
 - `--override` lets you go ahead outside the scope after typing the target at the terminal; the log says you did. `--quiet` leaves out cairn's own line at the end.
 
 The command's output goes through cairn, so programs see a pipe, not a terminal: colours and progress bars may be off, and full-screen programs are better opened from *Programs*.
 
+## The network guard
+
+The gate reads a command's words. The guard watches where it connects. For a Workbench tool that is scope-checked, and for every `cairn run` that is not overridden, each connection and each addressed send the command makes (and any program it starts) is judged before it leaves:
+
+- **Allowed:** addresses and networks in the scope; the addresses of the names the run was let through for, looked up once when it starts; and look-ups to this machine's own name servers.
+- **Refused:** everything else, including this machine's other addresses if they are not in scope. The command sees "operation not permitted", cairn prints what was blocked, and the log line and the report list it.
+
+It needs no root, no firewall rules and no other program: cairn starts the command with a kernel filter (seccomp) that pauses those calls, and answers them itself. It needs Linux 5.6 or later on a 64-bit Intel or ARM machine. Where it cannot run, the command still runs with its command line checked, and the screen and the log say **guard off** and why.
+
+What to know:
+
+- Under the guard a command cannot gain privileges, so `sudo` and setuid programs inside it fail. To scan as root, run cairn itself as root.
+- A name is allowed by the addresses cairn finds for it. A site that answers with different addresses each time may be blocked on some of them; add its network to the scope.
+- Raw link-layer sockets (nmap's ARP scan as root on a local network) carry no address the guard can read, so they are refused; use `--send-ip`.
+- Programs opened inside cairn (*Programs*) are not under the guard yet: their command lines are checked, and the log says the guard was off.
+- It is a guard against mistakes, not against a hostile program: a program written to race the check could get a connection past it.
+
+## Install
 ## Install
 
 One command downloads the latest release, checks it against its checksum and installs it:
@@ -167,17 +187,13 @@ While it runs, cairn sets the file mode mask to `077`, so files written by the p
 
 ## Known limits
 
-The gate reads the words of a command. It does not yet stand between a program and the network, so it cannot see what a command does not say.
-
-- **What a command does not say.** A proxy set in the environment or a config file (`HTTPS_PROXY`, `~/.curlrc`, an ssh `ProxyJump`), targets written inside a script, and where a name resolves to are all invisible to the gate. A name in scope is trusted as a name: cairn does not resolve it.
-- **Redirects outside the Workbench.** Web headers follows redirects one checked step at a time. A program told to follow them itself (`curl -L` in *Programs* or `cairn run`) goes where the server points.
-- **Forms still not read.** Short address forms (`127.1`), and a bare name joined to a short option (`-xproxy`), are not seen as targets.
-- **Refusals that are wrong.** A bare word is read as a machine's name, so `-X GET` or `-o out.html` can be refused as outside the scope. Write files as `./out.html`; for anything else use `cairn run --override`, which is logged.
+- **Programs opened inside cairn are not under the network guard.** There the gate reads the command's words only, so it cannot see a proxy set in the environment or a config file (`HTTPS_PROXY`, `~/.curlrc`, an ssh `ProxyJump`), targets inside a script, where a name resolves to, or where `curl -L` is sent. Use the Workbench or `cairn run` when that matters.
+- **Look-ups are not confined.** Name records and Who owns it ask public servers by design, and under the guard a command may always ask this machine's name servers.
+- **Forms the gate does not read.** Short address forms (`127.1`) and a bare name joined to a short option (`-xproxy`) are not seen as targets. Under the guard they are still stopped at the connection.
+- **Refusals that are wrong.** A bare word is read as a machine's name, so `-X GET` or `-o out.html` can be refused as outside the scope. Write files as `./out.html`; for anything else use `cairn run --override`, which is logged and unguarded.
 - **Secrets.** Common forms are masked in the log (`--password`, `--token`, `-u user:pass`, a password in a web address, `Authorization` headers, and options a program's description marks as secret). An unusual option may still be written in full, and output kept by `cairn run` is whatever the command printed. Check the log and report before sharing them.
 - **Evidence.** Output is kept for `cairn run` only, not yet for the Workbench or *Programs*.
 - **The defender pages** (`cairn-defend` only): *What's wrong* may report "fine" when your account cannot read the logs or files, and *Pick out addresses* finds IPv4 addresses only.
-
-A network guard that confines each run to the scope, so these stop depending on reading the command, is the next piece of work.
 
 ## Not tested here
 

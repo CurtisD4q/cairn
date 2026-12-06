@@ -50,6 +50,13 @@ func Report(c *store.Case, entries []store.Entry, now time.Time) string {
 	b.WriteString("\n```\n")
 	for _, e := range entries {
 		fmt.Fprintf(&b, "%s  %s\n", e.Time.UTC().Format("15:04:05"), strings.ReplaceAll(tools.Quote(e.Argv), "```", "'''"))
+		if e.Guard != "" {
+			line := "          guard " + e.Guard
+			if len(e.Blocked) > 0 {
+				line += "; blocked " + strings.Join(e.Blocked, ", ")
+			}
+			fmt.Fprintln(&b, line)
+		}
 		if e.SHA256 != "" {
 			// The saved output and its hash: the file can be checked
 			// against this line, and this line against the log.
@@ -77,9 +84,17 @@ func resultOf(e store.Entry) string {
 	case e.Error != "":
 		return "failed: " + e.Error
 	case e.Exit != 0:
-		return fmt.Sprintf("exit %d", e.Exit)
+		return fmt.Sprintf("exit %d", e.Exit) + blockedText(e)
 	}
-	return fmt.Sprintf("%d found", e.Findings)
+	return fmt.Sprintf("%d found", e.Findings) + blockedText(e)
+}
+
+// blockedText says what the network guard refused during a run.
+func blockedText(e store.Entry) string {
+	if len(e.Blocked) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; the guard blocked %d outside the scope", len(e.Blocked))
 }
 
 func orDash(s string) string {

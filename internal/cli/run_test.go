@@ -2,13 +2,26 @@ package cli
 
 import (
 	"bytes"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/CurtisD4q/cairn/internal/guard"
 	"github.com/CurtisD4q/cairn/internal/store"
 )
+
+// The test program stands in for cairn when the guard runs it again.
+func TestMain(m *testing.M) {
+	if guard.IsCall(os.Args[1:]) {
+		os.Exit(guard.Main(os.Args[1:]))
+	}
+	os.Exit(m.Run())
+}
 
 func setup(t *testing.T, rules ...string) *store.Store {
 	t.Helper()
@@ -137,5 +150,56 @@ func TestRunNeedsACaseAndACommand(t *testing.T) {
 	}
 	if code, _, errs := run(setup(t, "10.0.0.0/24"), nil, "--quiet", "--", "/no/such/program"); code != 127 || !strings.Contains(errs, "could not be run") {
 		t.Errorf("%d %q", code, errs)
+	}
+}
+
+// Under the guard, a run is held to the scope where it connects, not only
+// in what its command line names: a script reaching outside is stopped,
+// and the log says what was blocked.
+func TestRunIsHeldToTheScopeAtTheNetwork(t *testing.T) {
+	if ok, why := guard.Supported(); !ok {
+		t.Skip(why)
+	}
+	if _, err := exec.LookPath("curl"); err != nil {
+		t.Skip("curl is not installed")
+	}
+	var hits int
+	l, err := net.Listen("tcp", "127.0.0.2:0")
+	if err != nil {
+		t.Skip(err)
+	}
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits++ }))
+	srv.Listener.Close()
+	srv.Listener = l
+	srv.Start()
+	defer srv.Close()
+
+	st := setup(t, "127.0.0.1")
+	t.Setenv("TMPDIR", t.TempDir())
+	var o, e bytes.Buffer
+	// The address is inside the script, where the gate cannot see it.
+	script := filepath.Join(t.TempDir(), "probe.sh")
+	os.WriteFile(script, []byte("curl -sS -m 5 "+srv.URL+"\n"), 0o600)
+	Run(st, []string{"--", "sh", script}, Streams{In: strings.NewReader(""), Out: &o, Err: &e, Self: os.Args[0]})
+	es, _ := st.Entries("acme")
+	last := es[len(es)-1]
+	if last.Guard == "" || strings.HasPrefix(last.Guard, "off") {
+		t.Skipf("the guard could not start here: %q", last.Guard)
+	}
+	if hits != 0 {
+		t.Fatalf("%d requests reached a server outside the scope", hits)
+	}
+	if len(last.Blocked) != 1 || last.Blocked[0] != strings.TrimPrefix(srv.URL, "http://") {
+		t.Errorf("log: %+v", last)
+	}
+	if !strings.Contains(e.String(), "the guard blocked") || !strings.Contains(e.String(), "guard on") {
+		t.Errorf("the person was not told: %s", e.String())
+	}
+	// An override is the person's choice to go outside: no guard.
+	Run(st, []string{"--override", "--", "sh", "-c", "true", "sh", "8.8.8.8"}, Streams{In: strings.NewReader(""), Out: &o, Err: &e, Self: os.Args[0],
+		Confirm: func(string, string) bool { return true }})
+	es, _ = st.Entries("acme")
+	if last := es[len(es)-1]; last.Guard != "" || !last.Override {
+		t.Errorf("an overridden run: %+v", last)
 	}
 }

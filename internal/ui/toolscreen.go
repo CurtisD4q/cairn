@@ -9,6 +9,7 @@ import (
 	"github.com/CurtisD4q/min-kit/runner"
 
 	"github.com/CurtisD4q/cairn/internal/gate"
+	"github.com/CurtisD4q/cairn/internal/guard"
 	"github.com/CurtisD4q/cairn/internal/tools"
 	"github.com/CurtisD4q/min-base/values"
 	"github.com/CurtisD4q/min-tools/scope"
@@ -68,8 +69,11 @@ type session struct {
 	res      tools.Result
 	summary  string
 	lastSec  int
-	run      *gate.Run // the run the gate let through, until its result is written
-	hops     int       // steps followed so far (a redirect is a run of its own)
+	run      *gate.Run           // the run the gate let through, until its result is written
+	hops     int                 // steps followed so far (a redirect is a run of its own)
+	guard    func() guard.Report // reads the network guard's report once the run ends (nil: not guarded)
+	guardOff string              // why the run is not guarded, when it should have been
+	blocked  []string            // what the guard refused, over every step
 	prior    []tools.Row
 }
 
@@ -428,7 +432,7 @@ func (s *session) start(c *mint.Ctx) {
 			return
 		}
 	}
-	s.hops, s.prior = 0, nil
+	s.hops, s.prior, s.blocked = 0, nil, nil
 	if err := s.launch(in, v); err != nil {
 		var refused *gate.Refusal
 		if errors.As(err, &refused) {
@@ -459,7 +463,18 @@ func (s *session) launch(in tools.Input, v scope.Verdict) error {
 	s.run = run
 	s.in, s.argv, s.verdict = in, argv, v
 	s.fin, s.ran, s.lastSec = false, false, 0
-	s.job = runner.Start(commandFor(s.t, argv))
+	// A run that was judged is held to the scope at the network too: the
+	// guard watches where it connects, whatever its command line said.
+	runArgv := argv
+	s.guard, s.guardOff = nil, ""
+	if run.Confine && s.a.self != "" {
+		if wrapped, report, ok, why := guard.Wrap(s.a.self, argv, guard.Policy{Rules: s.a.Rules(), Hosts: run.Hosts}); ok {
+			runArgv, s.guard = wrapped, report
+		} else {
+			s.guardOff = "off: " + why
+		}
+	}
+	s.job = runner.Start(commandFor(s.t, runArgv))
 	return nil
 }
 
@@ -510,6 +525,17 @@ func (s *session) finish() {
 		s.summary = "It did not finish: " + e.Error + ". " + s.res.Summary
 	}
 	s.ran = true
+	e.Guard = s.guardOff
+	if s.guard != nil {
+		rep := s.guard()
+		e.Guard, e.Blocked = rep.Text(), rep.Blocked
+		for _, b := range rep.Blocked {
+			s.blocked = append(s.blocked, b)
+		}
+		if len(rep.Blocked) > 0 {
+			s.summary += " The guard blocked " + clip(strings.Join(rep.Blocked, ", "), 120) + ": outside the scope."
+		}
+	}
 	s.a.gate().End(s.run, e)
 	if e.Error == "" && s.follow() {
 		return
@@ -576,6 +602,14 @@ func (s *session) badges() []mint.Badge {
 	var b []mint.Badge
 	if s.job != nil {
 		b = append(b, s.job.Badges()...)
+	}
+	switch {
+	case s.guard != nil && len(s.blocked) > 0:
+		b = append(b, mint.Badge{Text: fmt.Sprintf("guard blocked %d", len(s.blocked)), Kind: mint.BadgeWarn})
+	case s.guard != nil:
+		b = append(b, mint.Badge{Text: "guard on", Kind: mint.BadgeInfo})
+	case s.guardOff != "":
+		b = append(b, mint.Badge{Text: "guard off", Kind: mint.BadgeWarn})
 	}
 	return append(b, s.a.status()...)
 }

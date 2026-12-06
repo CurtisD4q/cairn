@@ -51,6 +51,10 @@ type Entry struct {
 	// folder, and SHA256 is its hash: the log then vouches for the file.
 	Output string `json:"output,omitempty"`
 	SHA256 string `json:"sha256,omitempty"`
+	// Guard says whether the network guard confined the run to the scope
+	// ("on", or "off: why"), and Blocked lists what it refused.
+	Guard   string   `json:"guard,omitempty"`
+	Blocked []string `json:"blocked,omitempty"`
 }
 
 // Store is a folder of cases.

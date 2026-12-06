@@ -192,6 +192,12 @@ func (a *App) hooksFor(sp spec.ToolSpec) appkit.Hooks {
 	ran := func(r appkit.Ran) {
 		cmd := shown(r.Argv)
 		o := gate.Outcome{Exit: r.Exit, Seconds: r.Seconds}
+		if network {
+			// A program opened here is started by its own screens, where
+			// the guard cannot yet be put around it: its command line is
+			// checked, and the log says the guard was not on.
+			o.Guard = "off: not yet available for programs opened inside cairn"
+		}
 		if r.Err != nil {
 			o.Error = r.Err.Error()
 		}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/CurtisD4q/cairn/internal/gate"
+	"github.com/CurtisD4q/cairn/internal/guard"
 	"github.com/CurtisD4q/cairn/internal/store"
 )
 
@@ -47,6 +48,9 @@ type Streams struct {
 	// Confirm asks the person to type want to go ahead. Nil: the
 	// terminal is asked.
 	Confirm func(prompt, want string) bool
+	// Self is cairn's own executable, which the network guard runs again
+	// as its supervisor. Empty: no guard.
+	Self string
 }
 
 // Run is `cairn run`. args are the words after "run".
@@ -134,7 +138,19 @@ func Run(st *store.Store, args []string, std Streams) int {
 	if everr == nil {
 		out, errw = tee(std.Out, ev), tee(std.Err, ev)
 	}
-	cmd := exec.Command(argv[0], argv[1:]...)
+	// Held to the scope at the network too, whatever the command says.
+	o := gate.Outcome{}
+	runArgv := argv
+	var guarded func() guard.Report
+	if run.Confine && std.Self != "" {
+		if wrapped, report, ok, why := guard.Wrap(std.Self, argv, guard.Policy{Rules: c.Scope, Hosts: run.Hosts}); ok {
+			runArgv, guarded = wrapped, report
+		} else {
+			o.Guard = "off: " + why
+			fmt.Fprintf(std.Err, "cairn: the network guard is off for this run (%s); the command line was still checked.\n", why)
+		}
+	}
+	cmd := exec.Command(runArgv[0], runArgv[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = std.In, out, errw
 
 	// Ctrl-C is for the command, which shares the terminal: cairn stays
@@ -143,7 +159,6 @@ func Run(st *store.Store, args []string, std Streams) int {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer signal.Stop(sig)
 	start := time.Now()
-	o := gate.Outcome{}
 	if err := cmd.Start(); err != nil {
 		o.Exit, o.Error = -1, err.Error()
 	} else {
@@ -165,6 +180,10 @@ func Run(st *store.Store, args []string, std Streams) int {
 		}
 	}
 	o.Seconds = time.Since(start).Seconds()
+	if guarded != nil {
+		rep := guarded()
+		o.Guard, o.Blocked = rep.Text(), rep.Blocked
+	}
 	kept := ""
 	if everr == nil {
 		if path, sum, err := ev.Close(); err == nil && path != "" {
@@ -180,6 +199,9 @@ func Run(st *store.Store, args []string, std Streams) int {
 	}
 	if !quiet {
 		line := "cairn: written to case " + c.Name
+		if o.Guard != "" {
+			line += "; guard " + o.Guard
+		}
 		if kept != "" {
 			line += "; output kept in " + kept + " (sha256 " + o.SHA256[:12] + "…)"
 		}

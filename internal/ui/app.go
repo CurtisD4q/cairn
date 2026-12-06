@@ -37,6 +37,7 @@ type App struct {
 	ents []store.Entry
 
 	exec action.Executor // runs the commands that ask a program about itself
+	self string          // cairn's own executable, for the network guard ("" = no guard)
 	exts []Extension
 	in   inside // programs opened inside cairn
 }
@@ -61,6 +62,11 @@ type Offer struct {
 
 // Extend adds an extension. Call it before Run.
 func (a *App) Extend(e Extension) { a.exts = append(a.exts, e) }
+
+// EnableGuard turns on the network guard for runs from the Workbench:
+// self is cairn's own executable, which the guard runs again as its
+// supervisor.
+func (a *App) EnableGuard(self string) { a.self = self }
 
 // Record writes one line to the open case's audit log, for an extension.
 // An error means the line is not on disk.
