@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/CurtisD4q/min-base/values"
+	mint "github.com/CurtisD4q/min-kit"
 
 	"github.com/CurtisD4q/cairn/internal/store"
 	"github.com/CurtisD4q/cairn/internal/tools"
@@ -108,5 +109,29 @@ func TestRunsFromOutsideShowInTheLog(t *testing.T) {
 	}
 	if es := a.shown(); len(es) != 1 || es[0].Tool != "nmap" {
 		t.Fatalf("%+v", es)
+	}
+}
+
+func TestSentences(t *testing.T) {
+	got := strings.Join(sentences("Run cairn run -- nmap -sV 10.0.0.5. It is checked, e.g. by scope. Then logged! 3 ways? cairn says so. done"), " | ")
+	if want := "Run cairn run -- nmap -sV 10.0.0.5. | It is checked, e.g. by scope. | Then logged! | 3 ways? | cairn says so. | done"; got != want {
+		t.Errorf("%q", got)
+	}
+}
+
+// A long body is a lead sentence and a tree; a short one stays a
+// paragraph.
+func TestLongTextIsALeadAndATree(t *testing.T) {
+	long := "One thing to say first. A second sentence that adds a detail. A third that adds another, so the text is long enough to run past three lines in a narrow pane. And a fourth."
+	scr := &mint.Screen{Sections: []mint.Section{{Rows: append([]mint.Row{mint.Label(mint.StyleHeading, "Head")}, block(mint.StyleBody, long, 0.45)...)}}}
+	frame := plain(scr.FrameText(30, 100))
+	for _, want := range []string{"One thing to say first.", "├ A second sentence", "╰ And a fourth."} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("no %q in\n%s", want, frame)
+		}
+	}
+	short := block(mint.StyleBody, "Short. Text.", 0.45)
+	if len(short) != 1 {
+		t.Errorf("a short text became %d rows", len(short))
 	}
 }

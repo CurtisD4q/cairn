@@ -286,7 +286,7 @@ func (s *session) optionRow(o tools.Option) mint.Row {
 // aboutSections explains the tool and the choices made, in plain words. The
 // text sits beside the controls so nothing has to be looked up elsewhere.
 func (s *session) aboutSections() []mint.Section {
-	rows := paragraph(mint.StyleBody, s.t.Plain, 0.45)
+	rows := block(mint.StyleBody, s.t.Plain, 0.45)
 	if s.t.Active {
 		rows = append(rows, mint.Spacer())
 		rows = append(rows, paragraph(mint.StyleCaption, "This sends traffic to the target, so cairn checks your scope first.", 0.45)...)
@@ -295,8 +295,18 @@ func (s *session) aboutSections() []mint.Section {
 	if len(s.t.Options) > 0 {
 		var o []mint.Row
 		for _, opt := range s.t.Options {
-			o = append(o, mint.Label(mint.StyleHeading, opt.Label))
-			o = append(o, paragraph(mint.StyleBody, s.optionPlain(opt), 0.45)...)
+			head, body := opt.Label, s.optionPlain(opt)
+			if opt.Kind == tools.Switch {
+				// The state goes with the name, so the text under it
+				// starts with what the choice does.
+				state := "off"
+				if s.opts[opt.ID] == "on" {
+					state = "on"
+				}
+				head, body = head+" · "+state, opt.Plain
+			}
+			o = append(o, mint.Label(mint.StyleHeading, head))
+			o = append(o, block(mint.StyleBody, body, 0.45)...)
 		}
 		secs = append(secs, mint.Section{Name: "What your choices do", Rows: o})
 	}

@@ -8,8 +8,8 @@ github.com/CurtisD4q/min-contracts v0.0.0-20261205003154-370539c5ad12 h1:pdOv532
 github.com/CurtisD4q/min-contracts v0.0.0-20261205003154-370539c5ad12/go.mod h1:hwGd4i0sA+6plxji2grqubHIuFfyAeGazhmayepNUlM=
 github.com/CurtisD4q/min-jobhealth v0.0.0-20261204192024-1b2a5bfb2578 h1:xSgynnTOMdXHQnCA4IOJuzwh6PmQfi2Ow5vgGdb6Jm0=
 github.com/CurtisD4q/min-jobhealth v0.0.0-20261204192024-1b2a5bfb2578/go.mod h1:vGURJfRZ8i5KuPjkJpTdjN3OyLDnCUeb1vUGGSI4JT0=
-github.com/CurtisD4q/min-kit v0.0.0-20261204205028-934b97859c4f h1:CE3/gHUD5KEPpAl54ao6o9cm3mYW7JL9HCdjDpULIAk=
-github.com/CurtisD4q/min-kit v0.0.0-20261204205028-934b97859c4f/go.mod h1:5LhqUHgV4j3jaZOz/UH42hYW3+1mcX5sb97uCCcrKUs=
+github.com/CurtisD4q/min-kit v0.0.0-20261206235954-16d93bbddf29 h1:fia/7dJp2NxYA6UXn3VwyhMeBynShyLs6LlNL9ElH4I=
+github.com/CurtisD4q/min-kit v0.0.0-20261206235954-16d93bbddf29/go.mod h1:5LhqUHgV4j3jaZOz/UH42hYW3+1mcX5sb97uCCcrKUs=
 github.com/CurtisD4q/min-lookout v0.0.0-20261204192220-215bed409fe6 h1:OqwQg7DptTqxMekQqS24Uty9vw7mzDxTmTtNDdDcVVE=
 github.com/CurtisD4q/min-lookout v0.0.0-20261204192220-215bed409fe6/go.mod h1:YjoQ7lx1pdrKWFkLh1g6EY4pE/e21UG+xc47ZOFlDQc=
 github.com/CurtisD4q/min-netfilter v0.0.0-20261204191804-60e528a2ab74 h1:Cz6THZ/+VkVA6BUF5BLw+8XWVYrn42ijPbFXl9wj6hU=

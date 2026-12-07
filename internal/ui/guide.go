@@ -14,7 +14,7 @@ func (a *App) guide() *mint.Screen {
 	var rows []mint.Row
 	add := func(head, body string) {
 		rows = append(rows, mint.Label(mint.StyleHeading, head))
-		rows = append(rows, text(mint.StyleBody, body)...)
+		rows = append(rows, block(mint.StyleBody, body, 0.85)...)
 		rows = append(rows, mint.Spacer())
 	}
 	steps := [][2]string{
@@ -38,14 +38,23 @@ func (a *App) guide() *mint.Screen {
 	}
 	rows = append(rows, mint.Label(mint.StyleHeading, "Every key"))
 	rows = append(rows, text(mint.StyleCaption, "? shows this list for the screen you are on, from any screen.")...)
+	// Each group of keys under its name; lines of text, not rows to
+	// select: the guide is for reading.
+	var group []string
+	flush := func() { rows = append(rows, tree(group)...); group = nil }
+	keyW := 0
+	for _, k := range guideKeys {
+		keyW = max(keyW, utf8.RuneCountInString(k[0]))
+	}
 	for _, k := range guideKeys {
 		if k[0] == "" {
+			flush()
 			rows = append(rows, mint.Spacer(), mint.Label(mint.StyleHeading, k[1]))
 			continue
 		}
-		// A line of text, not a row to select: the guide is for reading.
-		rows = append(rows, mint.Note(k[0]+strings.Repeat(" ", max(2, 16-utf8.RuneCountInString(k[0])))+k[1]))
+		group = append(group, k[0]+strings.Repeat(" ", keyW+2-utf8.RuneCountInString(k[0]))+k[1])
 	}
+	flush()
 	rows = append(rows, mint.Spacer())
 	rows = append(rows, text(mint.StyleCaption, "Set MIN_KEYS=emacs or vim for those key styles.")...)
 	return &mint.Screen{Icon: "?", Title: "Guide", Hints: " ↑↓ scroll   b back   q quit ", Sections: []mint.Section{{Rows: rows}}}

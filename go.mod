@@ -6,7 +6,7 @@ require (
 	github.com/CurtisD4q/min-base v0.0.0-20261204184524-f123127ca96a
 	github.com/CurtisD4q/min-bridge v0.0.0-20261204192216-1037d280b062
 	github.com/CurtisD4q/min-conduit v0.0.0-20261204191742-bb1329f4f7c0
-	github.com/CurtisD4q/min-kit v0.0.0-20261204205028-934b97859c4f
+	github.com/CurtisD4q/min-kit v0.0.0-20261206235954-16d93bbddf29
 	github.com/CurtisD4q/min-lookout v0.0.0-20261204192220-215bed409fe6
 	github.com/CurtisD4q/min-netfilter v0.0.0-20261204191804-60e528a2ab74
 	github.com/CurtisD4q/min-serial v0.0.0-20261204191810-f641f8bd7017
